@@ -9,8 +9,6 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,8 +24,8 @@ import hu.tukor.aacast.connection.WifiNetworks
 class MainActivity : ComponentActivity() {
 
     private inner class StatusRow(private val label: String, buttonText: String, onClick: () -> Unit) {
-        val status = text("")
-        val button = button(buttonText, onClick)
+        val status = views.text()
+        val button = views.button(buttonText, onClick)
 
         fun update(ok: Boolean) {
             status.text = (if (ok) "✅ " else "❌ ") + label
@@ -35,7 +33,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val padding by lazy { (20 * resources.displayMetrics.density).toInt() }
+    private val views by lazy { PhoneViews(this) }
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
     private val shellStateListener: () -> Unit = { refresh() }
@@ -52,10 +50,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        serverStatus = text("", 17f)
-        entryStatus = text("", 15f)
-        serverAction = Button(this)
-        autoOpenButton = button("") {
+        serverStatus = views.text(size = SERVER_STATUS_SP)
+        entryStatus = views.text()
+        serverAction = views.button()
+        autoOpenButton = views.button {
             Prefs.setAutoOpenOnConnect(this, !Prefs.autoOpenOnConnect(this))
             refresh()
         }
@@ -75,10 +73,7 @@ class MainActivity : ComponentActivity() {
         )
         wifiList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         KeepAliveService.start(this)
-        setContentView(ScrollView(this).apply {
-            fitsSystemWindows = true
-            addView(content())
-        })
+        setContentView(views.page(ScrollView(this).apply { addView(content()) }))
     }
 
     override fun onStart() {
@@ -92,27 +87,25 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    private fun content() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(padding, padding, padding, padding)
-        addView(text("AA Cast", 28f))
-        addView(text(INTRO))
+    private fun content() = views.column {
+        addView(views.title("AA Cast"))
+        addView(views.text(INTRO))
         addView(serverStatus)
         addView(entryStatus)
-        addButton(serverAction)
-        addButton(autoOpenButton)
-        addButton(button("Appok az autón") { startActivity(Intent(this@MainActivity, CarAppsActivity::class.java)) })
+        addView(serverAction)
+        addView(autoOpenButton)
+        addView(views.button("Appok az autón") { open(CarAppsActivity::class.java) })
         addRow(videoRow)
         addRow(notificationRow)
         addRow(batteryRow)
-        addView(text("Wi-Fi hálózatok", 20f))
-        addView(text(WIFI_HELP))
+        addView(views.heading("Wi-Fi hálózatok"))
+        addView(views.text(WIFI_HELP))
         addRow(locationRow)
         addView(wifiList)
-        addButton(button("Napló (hibakereséshez)") { startActivity(Intent(this@MainActivity, LogActivity::class.java)) })
-        addButton(button("Párosítás újra") { PairingReceiver.start(this@MainActivity) })
-        addButton(diagnosticsButton())
-        addView(text(SETUP_HELP))
+        addView(views.button("Napló (hibakereséshez)") { open(LogActivity::class.java) })
+        addView(views.button("Párosítás újra") { PairingReceiver.start(this@MainActivity) })
+        addView(diagnosticsButton())
+        addView(views.text(SETUP_HELP))
     }
 
     private fun refresh() {
@@ -151,16 +144,16 @@ class MainActivity : ComponentActivity() {
     private fun refreshWifiList() {
         wifiList.removeAllViews()
         val allowed = WifiNetworks.allowed(this).sorted()
-        if (allowed.isEmpty()) wifiList.addView(TextView(this).apply { text = "Még nincs hálózat: bármelyik Wi-Fi-n indulhat." })
+        if (allowed.isEmpty()) wifiList.addView(views.text("Még nincs hálózat: bármelyik Wi-Fi-n indulhat."))
         allowed.forEach { ssid ->
-            wifiList.addView(button("✕  $ssid") {
+            wifiList.addView(views.button("✕  $ssid") {
                 WifiNetworks.remove(this, ssid)
                 refreshWifiList()
             })
         }
         val current = WifiNetworks.currentSsid(this)
         if (current != null && current !in allowed) {
-            wifiList.addView(button("+  Jelenlegi Wi-Fi hozzáadása: $current") {
+            wifiList.addView(views.button("+  Jelenlegi Wi-Fi hozzáadása: $current") {
                 WifiNetworks.add(this, current)
                 refreshWifiList()
             })
@@ -168,7 +161,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun diagnosticsButton(): Button {
-        val button = Button(this).apply { text = DIAGNOSTICS_TITLE }
+        val button = views.button(DIAGNOSTICS_TITLE)
         button.setOnClickListener {
             button.text = "Diagnosztika fut…"
             AaDiagnostics.capture(this, "kézi") {
@@ -200,29 +193,16 @@ class MainActivity : ComponentActivity() {
     private fun isGranted(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun text(value: String, size: Float = 15f) = TextView(this).apply {
-        text = value
-        textSize = size
-        setPadding(0, padding / 2, 0, padding / 2)
-    }
-
-    private fun button(title: String, onClick: () -> Unit) = Button(this).apply {
-        text = title
-        setOnClickListener { onClick() }
-    }
-
-    private fun LinearLayout.addButton(button: Button) = addView(button, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-        topMargin = padding / 3
-        bottomMargin = padding / 3
-    })
+    private fun open(activity: Class<*>) = startActivity(Intent(this, activity))
 
     private fun LinearLayout.addRow(row: StatusRow) {
         addView(row.status)
-        addButton(row.button)
+        addView(row.button)
     }
 
     private companion object {
         const val DIAGNOSTICS_TITLE = "Android Auto diagnosztika"
+        const val SERVER_STATUS_SP = 17f
         const val INTRO = "Az autó kijelzőjén a választott app (pl. YouTube, Samsung Videólejátszó) egy második, " +
             "láthatatlan képernyőn fut, így a telefon közben szabadon használható."
         const val WIFI_HELP = "Az AA Cast csak ezeken a Wi-Fi-ken kapcsolja be magától a vezeték nélküli hibakeresést, " +

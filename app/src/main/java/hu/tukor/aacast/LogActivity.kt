@@ -6,7 +6,6 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,6 +15,7 @@ import hu.tukor.aacast.background.AaDiagnostics
 
 class LogActivity : ComponentActivity() {
 
+    private val views by lazy { PhoneViews(this) }
     private val showsDiagnostics by lazy { intent.getBooleanExtra(EXTRA_DIAGNOSTICS, false) }
     private lateinit var logText: TextView
     private lateinit var scroll: ScrollView
@@ -30,16 +30,16 @@ class LogActivity : ComponentActivity() {
         }
         scroll = ScrollView(this).apply { addView(logText) }
         val buttons = LinearLayout(this).apply {
-            addView(button("Másolás") { copyToClipboard() })
-            addView(button("Törlés") { clear() })
+            addView(views.button("Másolás") { copyToClipboard() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(views.button("Törlés") { clear() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+                marginStart = views.padding / 2
+            })
         }
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            setPadding(24, 24, 24, 24)
+        setContentView(views.page(views.column {
+            addView(views.title(if (showsDiagnostics) "Android Auto diagnosztika" else "Napló"))
             addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        })
+        }))
     }
 
     override fun onStart() {
@@ -72,11 +72,6 @@ class LogActivity : ComponentActivity() {
     private fun clear() {
         if (showsDiagnostics) AaDiagnostics.file(this).delete() else EventLog.clear()
         refresh()
-    }
-
-    private fun button(title: String, onClick: () -> Unit) = Button(this).apply {
-        text = title
-        setOnClickListener { onClick() }
     }
 
     companion object {

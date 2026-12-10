@@ -27,6 +27,7 @@ class CarAppsActivity : ComponentActivity() {
 
     private class Entry(val pkg: String, val label: String, val icon: Drawable)
 
+    private val views by lazy { PhoneViews(this) }
     private lateinit var search: EditText
     private lateinit var loading: TextView
     private val adapter = AppAdapter()
@@ -41,35 +42,25 @@ class CarAppsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val padding = dp(20)
         selected += CarApps.selected(this)
         search = EditText(this).apply {
             hint = "Keresés"
             isSingleLine = true
             doAfterTextChanged { showList() }
         }
-        loading = TextView(this).apply { text = "Appok betöltése…" }
+        loading = views.text("Appok betöltése…")
         val list = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@CarAppsActivity)
             adapter = this@CarAppsActivity.adapter
         }
         dragHelper.attachToRecyclerView(list)
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            setPadding(padding, padding, padding, 0)
-            addView(TextView(this@CarAppsActivity).apply {
-                text = "Appok az autón"
-                textSize = 24f
-            })
-            addView(TextView(this@CarAppsActivity).apply {
-                text = HELP
-                setPadding(0, padding / 2, 0, padding / 2)
-            })
+        setContentView(views.page(views.column {
+            addView(views.title("Appok az autón"))
+            addView(views.text(HELP))
             addView(search, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(loading)
             addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        })
+        }))
         thread {
             val loaded = loadApps()
             val savedOrder = CarApps.selectedInOrder(this).filter { it in loaded }
@@ -126,11 +117,11 @@ class CarAppsActivity : ComponentActivity() {
     private fun canDrag(position: Int) = !searching && position in order.indices
 
     private fun createRow(): RowHolder {
-        val rowPadding = dp(8)
-        val iconPx = dp(40)
+        val rowPadding = views.dp(8)
+        val iconPx = views.dp(40)
         val icon = ImageView(this)
-        val label = TextView(this).apply { textSize = 17f }
-        val note = TextView(this).apply { textSize = 13f }
+        val label = TextView(this).apply { textSize = PhoneViews.ITEM_SP }
+        val note = TextView(this).apply { textSize = NOTE_SP }
         val check = CheckBox(this)
         val handle = TextView(this).apply {
             text = "≡"
@@ -156,8 +147,6 @@ class CarAppsActivity : ComponentActivity() {
         }
         return RowHolder(row, icon, label, note, check, handle)
     }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private inner class RowHolder(
         private val row: LinearLayout,
@@ -225,6 +214,7 @@ class CarAppsActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val NOTE_SP = 13f
         const val HELP = "A bejelölt appok jelennek meg az autós appválasztóban, ebben a sorrendben. Átrendezéshez " +
             "húzd őket a ≡ jelnél fogva; a legutóbb használt app mindig az első. A DRM-védett appok (pl. Netflix) " +
             "és a banki appok az autón fekete képet adnak."
