@@ -45,7 +45,7 @@ class CarController(private val context: Context, private val ui: Ui) {
     }
     private val cooledListener: () -> Unit = {
         if (overheated) {
-            EventLog.log("Lehűlt: lejátszás folytatása")
+            EventLog.log("Cooled down: resuming playback")
             overheated = false
             link.resume()
             ui.refresh()
@@ -84,7 +84,7 @@ class CarController(private val context: Context, private val ui: Ui) {
     }
 
     fun pick(pkg: String, withMap: Boolean) {
-        EventLog.log("App választva: $pkg${if (withMap) " (Térkép mellett)" else ""}")
+        EventLog.log("App picked: $pkg${if (withMap) " (next to Maps)" else ""}")
         val alreadyRunning = pkg == link.currentApp && pkg != CarApps.SAMSUNG_VIDEO && !link.videoMoved
         link.mapEnabled = withMap
         if (!alreadyRunning) link.launch(pkg)
@@ -97,31 +97,26 @@ class CarController(private val context: Context, private val ui: Ui) {
         return true
     }
 
-    fun back() = pressKey("Vissza", KeyEvent.KEYCODE_BACK)
+    fun back() = pressKey("back", KeyEvent.KEYCODE_BACK)
 
-    fun seekBack() = pressKey("vissza 10 mp", KeyEvent.KEYCODE_DPAD_LEFT)
+    fun seekBack() = pressKey("rewind 10 s", KeyEvent.KEYCODE_DPAD_LEFT)
 
-    fun seekForward() = pressKey("előre 10 mp", KeyEvent.KEYCODE_DPAD_RIGHT)
+    fun seekForward() = pressKey("forward 10 s", KeyEvent.KEYCODE_DPAD_RIGHT)
 
     fun playPause() = pressKey("play/pause", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
 
     fun home() {
-        EventLog.log("Gomb: appválasztó")
+        EventLog.log("Button: app picker")
         ui.openPicker()
     }
 
     fun bringBack() {
-        EventLog.log("Gomb: vissza az autóra")
+        EventLog.log("Button: bring back to the car")
         link.bringBack()
     }
 
     private fun pressKey(name: String, keyCode: Int) {
-        EventLog.log("Gomb: $name")
+        EventLog.log("Button: $name")
         link.send { key(keyCode) }
-    }
-
-    companion object {
-        const val OVERHEAT_MESSAGE =
-            "A telefon túlmelegedett, ezért a lejátszás leállt. Hagyd hűlni — magától folytatja, vagy indítsd újra."
     }
 }

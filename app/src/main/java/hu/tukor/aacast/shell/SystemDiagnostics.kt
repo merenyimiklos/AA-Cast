@@ -13,13 +13,13 @@ object SystemDiagnostics {
     )
 
     fun report(): String = buildString {
-        appendLine("== Android Auto verzió")
+        appendLine("== Android Auto version")
         packageInfo(AA_PACKAGE, listOf("versionName=", "lastUpdateTime="), limit = 2).forEach(::appendLine)
         for (pkg in OUR_PACKAGES) {
             appendLine("== $pkg")
             packageInfo(pkg, PACKAGE_KEYS, limit = 6).forEach(::appendLine)
         }
-        appendLine("== Android Auto napló")
+        appendLine("== Android Auto log")
         androidAutoLog().forEach(::appendLine)
     }
 

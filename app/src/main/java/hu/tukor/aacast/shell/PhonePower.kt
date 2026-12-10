@@ -28,7 +28,7 @@ class PhonePower {
         if (!on) keepAwake()
     }
 
-    // A lezárási képernyő pár másodperc után elaltatja a rendszert; csak a felhasználói aktivitás halasztja el.
+    // The lock screen puts the system to sleep after a few seconds; only user activity postpones it.
     private fun keepAwake() {
         val now = SystemClock.uptimeMillis()
         if (now - lastKeepAwake < KEEP_AWAKE_INTERVAL_MS) return
@@ -50,7 +50,7 @@ class PhonePower {
         return phoneGroupSleepReason(lines) ?: globalSleepReason(lines)
     }
 
-    // A telefon saját kijelzőcsoportjáé kell: a globális ok autós módban egy régi értéken ragad.
+    // The phone's own display group is needed: in car mode the global reason sticks at an old value.
     private fun phoneGroupSleepReason(lines: List<String>): String? {
         val group = lines.indexOf("groupId: 0")
         if (group < 0) return null

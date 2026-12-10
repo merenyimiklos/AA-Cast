@@ -8,6 +8,7 @@ import android.os.BatteryManager
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import hu.tukor.aacast.EventLog
+import hu.tukor.aacast.R
 
 class ThermalGuard(private val context: Context, private val onOverheat: () -> Unit) {
 
@@ -50,16 +51,16 @@ class ThermalGuard(private val context: Context, private val onOverheat: () -> U
         if (next == level) return
         level = next
         val temperature = "%.0f °C".format(batteryCelsius)
-        EventLog.log("Hőállapot: $next (akku $temperature, rendszer: $thermalStatus)")
+        EventLog.log("Thermal state: $next (battery $temperature, system: $thermalStatus)")
         when (next) {
             Level.OK -> onCooledDown(temperature)
             Level.WARM -> {
-                CarEvents.announce("A telefon melegszik ($temperature)")
+                CarEvents.announce(context.getString(R.string.thermal_warm, temperature))
                 CarEvents.warming()
             }
             Level.HOT -> {
                 stoppedForHeat = true
-                CarEvents.announce("A telefon túlmelegedett ($temperature), a lejátszás leáll")
+                CarEvents.announce(context.getString(R.string.thermal_hot, temperature))
                 onOverheat()
             }
         }
@@ -73,7 +74,7 @@ class ThermalGuard(private val context: Context, private val onOverheat: () -> U
     }
 
     private fun onCooledDown(temperature: String) {
-        CarEvents.announce("A telefon lehűlt ($temperature)")
+        CarEvents.announce(context.getString(R.string.thermal_cooled, temperature))
         CarEvents.thermalOk()
         if (stoppedForHeat) {
             stoppedForHeat = false

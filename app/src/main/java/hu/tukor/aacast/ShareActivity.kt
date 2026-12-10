@@ -16,9 +16,9 @@ class ShareActivity : ComponentActivity() {
 
     private fun share(): String {
         val video = SharedVideo.from(this, intent)
-            ?: return "Csak YouTube-link vagy a telefonon tárolt videó küldhető az autóra"
+            ?: return getString(R.string.share_unsupported)
         SharedVideo.put(this, video)
-        EventLog.log("Telefonról küldve: $video")
-        return if (CarEvents.videoShared()) "Elküldve az autóra" else "Az autón az AA Cast következő megnyitásakor indul"
+        EventLog.log("Sent from the phone: $video")
+        return getString(if (CarEvents.videoShared()) R.string.share_sent else R.string.share_queued)
     }
 }

@@ -13,7 +13,7 @@ class SecondScreenCarAppService : CarAppService() {
 
     override fun onCreateSession(): Session = object : Session() {
         override fun onCreateScreen(intent: Intent): Screen {
-            EventLog.log("Autós munkamenet indult (Car API szint: ${carContext.carAppApiLevel})")
+            EventLog.log("Car session started (Car API level: ${carContext.carAppApiLevel})")
             return SecondScreen(carContext)
         }
     }

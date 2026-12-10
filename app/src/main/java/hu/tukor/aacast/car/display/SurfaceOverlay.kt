@@ -11,7 +11,7 @@ import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
 
-// Saját nézet az autó képén: egy privát virtuális kijelzőre rajzolva, a rajzoló a panelek fölé teszi.
+// Our own view on the car picture: drawn onto a private virtual display that the renderer puts above the panes.
 class SurfaceOverlay(private val context: Context, private val createContent: (Context) -> View) {
 
     private var display: VirtualDisplay? = null
@@ -67,6 +67,6 @@ class SurfaceOverlay(private val context: Context, private val createContent: (C
     }
 
     private companion object {
-        const val NAME = "AA Cast lista"
+        const val NAME = "AA Cast overlay"
     }
 }

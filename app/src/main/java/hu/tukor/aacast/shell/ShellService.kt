@@ -68,7 +68,7 @@ class ShellService : Binder() {
             MOVE_TASK -> noResult { tasks.moveToSlot(readInt(), readInt()) }
             UNPARK -> tasks.unpark(readInt(), readString().orEmpty()).let { ok -> result { writeBoolean(ok) } }
             RELEASE -> noResult { readInt().let { slot -> if (slot == DisplaySlot.ALL) releaseAll() else release(slot) } }
-            else -> error("Ismeretlen hívás: $code")
+            else -> error("Unknown call: $code")
         }
     }
 

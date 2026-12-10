@@ -7,6 +7,7 @@ import androidx.car.app.connection.CarConnection
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.KeepAliveService
 import hu.tukor.aacast.Prefs
+import hu.tukor.aacast.R
 import hu.tukor.aacast.connection.ShellGate
 
 object CarConnectionWatcher {
@@ -22,10 +23,10 @@ object CarConnectionWatcher {
     private var connected = false
 
     private val checkServer = Runnable { warnIfServerMissing() }
-    private val captureDiagnostics = Runnable { AaDiagnostics.capture(appContext, "autó csatlakozás") }
+    private val captureDiagnostics = Runnable { AaDiagnostics.capture(appContext, "car connected") }
     private val openOnCar = Runnable {
         if (!Prefs.autoOpenOnConnect(appContext)) return@Runnable
-        EventLog.log("Autócsatlakozás: AA Cast előtérbe")
+        EventLog.log("Car connected: bringing AA Cast to the front")
         CarForeground.open(appContext)
     }
 
@@ -41,7 +42,7 @@ object CarConnectionWatcher {
     }
 
     private fun onConnected() {
-        EventLog.log("Autó csatlakozott")
+        EventLog.log("Car connected")
         KeepAliveService.start(appContext)
         thermal.start()
         PhoneScreenKeeper.start(appContext)
@@ -53,7 +54,7 @@ object CarConnectionWatcher {
     }
 
     private fun onDisconnected() {
-        EventLog.log("Autó lecsatlakozott: appok parkolása, második kijelző leáll")
+        EventLog.log("Car disconnected: parking apps, stopping the second display")
         releaseDisplays()
         thermal.stop()
         PhoneScreenKeeper.stop()
@@ -61,12 +62,12 @@ object CarConnectionWatcher {
         handler.removeCallbacks(checkServer)
         handler.removeCallbacks(captureDiagnostics)
         handler.removeCallbacks(openOnCar)
-        AaDiagnostics.capture(appContext, "lecsatlakozás")
+        AaDiagnostics.capture(appContext, "disconnected")
         Notifications.cancel(appContext, Notifications.SERVER_PROBLEM_ID)
     }
 
     private fun stopForHeat() {
-        EventLog.log("Túlmelegedés: a második kijelző leáll")
+        EventLog.log("Overheated: stopping the second display")
         releaseDisplays()
         CarEvents.overheated()
     }
@@ -74,17 +75,17 @@ object CarConnectionWatcher {
     private fun warnIfServerMissing() {
         val state = ShellGate.state()
         if (state == ShellGate.State.READY || state == ShellGate.State.STARTING) return
-        EventLog.log("Autó csatlakozott, de a szerver nem fut ($state)")
+        EventLog.log("Car connected, but the server is not running ($state)")
         val reason = if (state == ShellGate.State.NOT_PAIRED) {
-            "Párosítsd egyszer az AA Cast appban."
+            appContext.getString(R.string.server_problem_not_paired)
         } else {
-            "${ShellGate.lastError ?: "Ismeretlen hiba"}. Az autós Wi-Fi-re csatlakozva magától újrapróbálja."
+            appContext.getString(R.string.server_problem_failed, ShellGate.lastError ?: appContext.getString(R.string.unknown_error))
         }
         Notifications.showServerProblem(appContext, reason)
     }
 
     private fun releaseDisplays() {
         runCatching { ShellGate.client?.release() }
-            .onFailure { EventLog.log("Leállítás sikertelen: $it") }
+            .onFailure { EventLog.log("Stopping failed: $it") }
     }
 }

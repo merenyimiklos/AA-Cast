@@ -4,9 +4,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import hu.tukor.aacast.EventLog
+import hu.tukor.aacast.R
 import hu.tukor.aacast.car.CarActivity
 
-// Az Android Auto a sablonos utat csak „Play Áruházból” (pl. KingInstallerrel) telepített appnak engedi.
+// Android Auto allows the template mode only for apps installed "from the Play Store" (e.g. with KingInstaller).
 object CarEntryMode {
 
     private const val PLAY_STORE = "com.android.vending"
@@ -47,28 +48,22 @@ object CarEntryMode {
         val after = status(appContext)
         if (changed || lastLoggedPreferTemplate != after.preferTemplate) {
             lastLoggedPreferTemplate = after.preferTemplate
-            EventLog.log("Autós indítás: " + describe(after))
+            EventLog.log("Car entry: " + describe(after))
         }
         return after
     }
 
-    fun phoneSummary(status: Status): String = when {
-        status.preferTemplate ->
-            "✅ Gyári Android Auto sáv (sablonos indítás) — menet közben is az indítóban"
+    fun phoneSummary(context: Context, status: Status): String = when {
+        status.preferTemplate -> context.getString(R.string.entry_template)
         status.installer == PLAY_STORE && status.initiatingInstaller !in PACKAGE_INSTALLERS ->
-            "⚠️ Telepítés hiányos (indító: ${status.initiatingInstaller ?: "?"}). " +
-                "Az Android Auto elutasítja a sablonos utat (Package DENIED) → " +
-                "menet közben eltűnhet az app listából. " +
-                "Telepítsd újra KingInstallerrel (Installed by: Play Store)."
-        else ->
-            "⚠️ Egyszerűsített alsó sáv (parked) — menet közben az AA elrejtheti. " +
-                "Gyári sáv + állandó lista: KingInstaller."
+            context.getString(R.string.entry_incomplete_install, status.initiatingInstaller ?: "?")
+        else -> context.getString(R.string.entry_simplified)
     }
 
     private fun describe(status: Status) = if (status.preferTemplate) {
-        "sablonos (gyári AA sáv); CarActivity kikapcsolva"
+        "template (stock AA bar); CarActivity disabled"
     } else {
-        "activity fallback (egyszerűsített sáv); telepítő=${status.installer ?: "?"} indító=${status.initiatingInstaller ?: "?"}"
+        "activity fallback (simplified bar); installer=${status.installer ?: "?"} initiated by=${status.initiatingInstaller ?: "?"}"
     }
 
     private fun carActivity(context: Context) = ComponentName(context, CarActivity::class.java)

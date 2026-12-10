@@ -109,7 +109,7 @@ class ShellClient(val binder: IBinder) {
         try {
             data.writeInterfaceToken(ShellProtocol.DESCRIPTOR)
             data.write()
-            if (!binder.transact(code, data, reply, 0)) throw UnsupportedOperationException("A szerver nem ismeri: $code")
+            if (!binder.transact(code, data, reply, 0)) throw UnsupportedOperationException("The server does not know call $code")
             reply.readException()
             return reply.read()
         } finally {

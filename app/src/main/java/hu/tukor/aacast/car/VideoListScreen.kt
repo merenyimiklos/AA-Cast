@@ -12,6 +12,7 @@ import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
+import hu.tukor.aacast.R
 import hu.tukor.aacast.media.VideoStore
 import kotlin.concurrent.thread
 
@@ -34,13 +35,13 @@ class VideoListScreen(carContext: CarContext, private val onPick: (Uri) -> Unit)
     @Suppress("DEPRECATION")
     override fun onGetTemplate(): Template {
         if (!VideoStore.hasPermission(carContext)) {
-            return message("Engedélyezd a videók elérését a telefonon az AA Cast alkalmazásban.")
+            return message(carContext.getString(R.string.videos_permission))
         }
-        val list = items ?: return ListTemplate.Builder().setTitle(TITLE).setHeaderAction(Action.BACK).setLoading(true).build()
-        if (list.isEmpty()) return message("Nem találtam videót a telefonon.")
+        val list = items ?: return ListTemplate.Builder().setTitle(carContext.getString(R.string.videos_title)).setHeaderAction(Action.BACK).setLoading(true).build()
+        if (list.isEmpty()) return message(carContext.getString(R.string.videos_none))
         val rows = ItemList.Builder()
         list.forEach { rows.addItem(row(it)) }
-        return ListTemplate.Builder().setTitle(TITLE).setHeaderAction(Action.BACK).setSingleList(rows.build()).build()
+        return ListTemplate.Builder().setTitle(carContext.getString(R.string.videos_title)).setHeaderAction(Action.BACK).setSingleList(rows.build()).build()
     }
 
     private fun row(item: Item): Row {
@@ -71,12 +72,11 @@ class VideoListScreen(carContext: CarContext, private val onPick: (Uri) -> Unit)
 
     @Suppress("DEPRECATION")
     private fun message(text: String) = MessageTemplate.Builder(text)
-        .setTitle(TITLE)
+        .setTitle(carContext.getString(R.string.videos_title))
         .setHeaderAction(Action.BACK)
         .build()
 
     private companion object {
-        const val TITLE = "Videók"
         const val THUMBNAIL_PX = 160
         const val DEFAULT_LIMIT = 6
     }

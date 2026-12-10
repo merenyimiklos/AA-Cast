@@ -23,8 +23,8 @@ class KeepAliveService : Service() {
     private fun startForeground() {
         val notification = Notifications.builder(this, Notifications.Channel.KEEP_ALIVE)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
-            .setContentTitle("AA Cast készenlétben")
-            .setContentText("Autó csatlakozásakor magától elindítja a szervert")
+            .setContentTitle(getString(R.string.keepalive_title))
+            .setContentText(getString(R.string.keepalive_text))
             .setContentIntent(Notifications.openApp(this))
             .setOngoing(true)
             .setSilent(true)
@@ -41,7 +41,7 @@ class KeepAliveService : Service() {
         fun start(context: Context) {
             val app = context.applicationContext
             runCatching { app.startForegroundService(Intent(app, KeepAliveService::class.java)) }
-                .onFailure { EventLog.log("Készenléti szolgáltatás indítása sikertelen: $it") }
+                .onFailure { EventLog.log("Failed to start the standby service: $it") }
         }
     }
 }

@@ -20,7 +20,7 @@ class ActivityTouches(private val link: DisplayLink, private val onTouchStart: (
         val slot = first.slot
         when (action) {
             MotionEvent.ACTION_DOWN -> {
-                EventLog.log("Érintés: %.0f, %.0f".format(first.x, first.y))
+                EventLog.log("Touch: %.0f, %.0f".format(first.x, first.y))
                 link.send { touch(MotionEvent.ACTION_DOWN, first.x, first.y, slot) }
             }
             MotionEvent.ACTION_POINTER_DOWN -> if (second != null && !secondFingerDown) {

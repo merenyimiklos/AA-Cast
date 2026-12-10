@@ -34,7 +34,7 @@ class SecondRenderer(
         var area: Rect? = null
     }
 
-    private val thread = HandlerThread("AA Cast GL").apply { start() }
+    private val thread = HandlerThread("AACast-GL").apply { start() }
     private val handler = Handler(thread.looper)
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
@@ -84,7 +84,7 @@ class SecondRenderer(
         val config = setupEgl()
         eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, output, intArrayOf(EGL14.EGL_NONE), 0)
         check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent" }
-        // Nem blokkoló mód: ha az Android Auto épp nem veszi át a képet, eldobjuk a képkockát várakozás helyett.
+        // Non-blocking: if Android Auto is not taking frames right now, the frame is dropped instead of waiting.
         EGL14.eglSwapInterval(eglDisplay, 0)
         program = buildProgram()
         val textures = IntArray(layers.size)
@@ -170,7 +170,7 @@ class SecondRenderer(
         val error = EGL14.eglGetError()
         if (swapErrorLogged) return
         swapErrorLogged = true
-        EventLog.log("Képküldés az autóra sikertelen (EGL hiba 0x${Integer.toHexString(error)})")
+        EventLog.log("Sending the picture to the car failed (EGL error 0x${Integer.toHexString(error)})")
         if (error == EGL14.EGL_BAD_SURFACE || error == EGL14.EGL_BAD_NATIVE_WINDOW) onOutputLost()
     }
 
@@ -199,7 +199,7 @@ class SecondRenderer(
             }
         }
         done.await()
-        error?.let { throw IllegalStateException("OpenGL hiba", it) }
+        error?.let { throw IllegalStateException("OpenGL error", it) }
     }
 
     private companion object {

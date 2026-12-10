@@ -44,19 +44,19 @@ class CarAppsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         selected += CarApps.selected(this)
         search = EditText(this).apply {
-            hint = "Keresés"
+            hint = getString(R.string.car_apps_search)
             isSingleLine = true
             doAfterTextChanged { showList() }
         }
-        loading = views.text("Appok betöltése…")
+        loading = views.text(getString(R.string.car_apps_loading))
         val list = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@CarAppsActivity)
             adapter = this@CarAppsActivity.adapter
         }
         dragHelper.attachToRecyclerView(list)
         setContentView(views.page(views.column {
-            addView(views.title("Appok az autón"))
-            addView(views.text(HELP))
+            addView(views.title(getString(R.string.car_apps_title)))
+            addView(views.text(getString(R.string.car_apps_help)))
             addView(search, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(loading)
             addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -86,7 +86,7 @@ class CarAppsActivity : ComponentActivity() {
     }
 
     private fun displayLabel(pkg: String, name: String) =
-        if (pkg == CarApps.MAPS) "$name (a videó mellett, bal oldalon)" else name
+        if (pkg == CarApps.MAPS) getString(R.string.car_apps_maps_label, name) else name
 
     private fun showList() {
         if (entries.isEmpty()) return
@@ -168,7 +168,7 @@ class CarAppsActivity : ComponentActivity() {
         fun bind(entry: Entry, draggable: Boolean) {
             icon.setImageDrawable(entry.icon)
             label.text = entry.label
-            val drmNote = CarApps.drmNote(entry.pkg)
+            val drmNote = CarApps.drmNote(this@CarAppsActivity, entry.pkg)
             note.text = drmNote
             note.isVisible = drmNote != null
             check.setOnCheckedChangeListener(null)
@@ -215,8 +215,5 @@ class CarAppsActivity : ComponentActivity() {
 
     private companion object {
         const val NOTE_SP = 13f
-        const val HELP = "A bejelölt appok jelennek meg az autós appválasztóban, ebben a sorrendben. Átrendezéshez " +
-            "húzd őket a ≡ jelnél fogva; a legutóbb használt app mindig az első. A DRM-védett appok (pl. Netflix) " +
-            "és a banki appok az autón fekete képet adnak."
     }
 }

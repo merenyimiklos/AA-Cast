@@ -3,12 +3,12 @@ package hu.tukor.aacast.car.display
 import android.os.Handler
 import hu.tukor.aacast.EventLog
 
-// Az Android Auto frissítés vagy indulás után gyakran érvénytelen felületet ad; néhányszor újat kérünk.
+// After an update or at startup Android Auto often hands over an invalid surface; a new one is requested a few times.
 class OutputRecovery(
     private val handler: Handler,
     private val retry: () -> Unit,
     private val framesDelivered: () -> Boolean,
-    private val showMessage: (String) -> Unit,
+    private val showStuckMessage: () -> Unit,
 ) {
     private var attempts = 0
 
@@ -22,7 +22,7 @@ class OutputRecovery(
             if (attempts == MAX_ATTEMPTS + 1) giveUp()
             return
         }
-        EventLog.log("Az autós felület érvénytelen, új felület kérése ($attempts. próba)")
+        EventLog.log("The car surface is invalid, requesting a new one (attempt $attempts)")
         handler.postDelayed({
             retry()
             handler.postDelayed({ if (framesDelivered()) attempts = 0 }, SUCCESS_CHECK_MS)
@@ -30,8 +30,8 @@ class OutputRecovery(
     }
 
     private fun giveUp() {
-        EventLog.log("Az autós felület továbbra is érvénytelen")
-        showMessage("A kép nem frissül: lépj át egy másik appra, majd vissza")
+        EventLog.log("The car surface is still invalid")
+        showStuckMessage()
     }
 
     private companion object {

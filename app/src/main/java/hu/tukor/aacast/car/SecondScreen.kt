@@ -40,7 +40,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
     private var visibleArea: Rect? = null
     private val applyArea = Runnable { updateArea() }
 
-    // Az Android Auto kb. 10 másodperc után szó nélkül elrejti a gombjait, ezért saját időzítővel követjük.
+    // Android Auto silently hides its buttons after about 10 seconds, so an own timer tracks that.
     private var controlsShown = true
     private val hideControls = Runnable {
         controlsShown = false
@@ -57,7 +57,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
 
     private val surfaceCallback = object : SurfaceCallback {
         override fun onSurfaceAvailable(container: SurfaceContainer) {
-            EventLog.log("Autó kijelző: ${container.width}×${container.height}, ${container.dpi} dpi")
+            EventLog.log("Car display: ${container.width}×${container.height}, ${container.dpi} dpi")
             val surface = container.surface ?: return
             surfaceHeight = container.height
             dpi = container.dpi
@@ -66,7 +66,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
         }
 
         override fun onSurfaceDestroyed(container: SurfaceContainer) {
-            EventLog.log("Autó kijelző megszűnt")
+            EventLog.log("Car display gone")
             gestures.cancel()
             link.surfaceDestroyed()
         }
@@ -177,7 +177,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
 
     private fun movedTemplate(): Template {
         val bringBack = Action.Builder()
-            .setTitle("Vissza az autóra")
+            .setTitle(carContext.getString(R.string.bring_back))
             .setIcon(icon(R.drawable.ic_back))
             .setOnClickListener {
                 showControls()
@@ -197,10 +197,10 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
         .build()
 
     @Suppress("DEPRECATION")
-    private fun overheatTemplate(): Template = MessageTemplate.Builder(CarController.OVERHEAT_MESSAGE)
+    private fun overheatTemplate(): Template = MessageTemplate.Builder(carContext.getString(R.string.car_overheated))
         .setTitle("AA Cast")
         .setHeaderAction(Action.APP_ICON)
-        .addAction(textAction("Újraindítás") { controller.restartAfterOverheat() })
+        .addAction(textAction(carContext.getString(R.string.restart)) { controller.restartAfterOverheat() })
         .build()
 
     @Suppress("DEPRECATION")
@@ -208,7 +208,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
         val builder = MessageTemplate.Builder(ShellGate.carMessage(state))
             .setTitle("AA Cast")
             .setHeaderAction(Action.APP_ICON)
-        if (state == ShellGate.State.FAILED) builder.addAction(textAction("Újrapróbálás") { ShellGate.ensureRunning() })
+        if (state == ShellGate.State.FAILED) builder.addAction(textAction(carContext.getString(R.string.retry)) { ShellGate.ensureRunning() })
         return builder.build()
     }
 
@@ -262,7 +262,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
         .setOnClickListener { onClick() }
         .build()
 
-    // Erőforrás-azonosítóval az Android Auto gyorsítótárazná az ikont, ezért képként adjuk át.
+    // Passed as a bitmap: with a resource id Android Auto would cache the icon.
     private fun icon(res: Int): CarIcon {
         val drawable = requireNotNull(ContextCompat.getDrawable(carContext, res)).mutate()
         drawable.setTint(Color.WHITE)

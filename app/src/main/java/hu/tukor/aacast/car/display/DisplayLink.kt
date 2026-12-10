@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.Surface
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.Prefs
+import hu.tukor.aacast.R
 import hu.tukor.aacast.background.CarEvents
 import hu.tukor.aacast.car.CarApps
 import hu.tukor.aacast.connection.ShellClient
@@ -48,7 +49,7 @@ class DisplayLink(
     private var mapOn = Prefs.mapEnabled(context)
     private var mapPausedForHeat = false
 
-    private val watchdog = AppWatchdog(handler, WatchdogHost())
+    private val watchdog = AppWatchdog(context, handler, WatchdogHost())
     private val recovery = OutputRecovery(
         handler,
         retry = {
@@ -57,12 +58,12 @@ class DisplayLink(
             attach()
         },
         framesDelivered = { renderer?.framesDelivered == true },
-        showMessage = showMessage,
+        showStuckMessage = { showMessage(context.getString(R.string.picture_stuck)) },
     )
 
     private val areaTimeout = Runnable {
         if (frame != null || released) return@Runnable
-        EventLog.log("A kép területe nem érkezett meg, a teljes felületet használom")
+        EventLog.log("The picture area did not arrive, using the whole surface")
         areaTimedOut = true
         attach()
     }
@@ -99,10 +100,7 @@ class DisplayLink(
         get() {
             val names = panes.filter { watchdog.isMoved(it.slot) }.mapNotNull(::watchedPackage).map(::appLabel)
             if (names.isEmpty()) return null
-            val subject = names.mapIndexed { i, name ->
-                CarApps.withArticle(name).let { if (i == 0) it else it.replaceFirstChar(Char::lowercaseChar) }
-            }.joinToString(" és ")
-            return "$subject átkerült a telefonra"
+            return context.getString(R.string.moved_to_phone, names.joinToString(context.getString(R.string.list_and)))
         }
 
     init {
@@ -128,7 +126,7 @@ class DisplayLink(
     fun setArea(frame: Rect, visible: Rect = frame) {
         handler.removeCallbacks(areaTimeout)
         if (frame == this.frame && visible == this.visible) return
-        if (frame != this.frame) EventLog.log("Kép területe: $frame")
+        if (frame != this.frame) EventLog.log("Picture area: $frame")
         this.frame = Rect(frame)
         this.visible = Rect(visible)
         attach()
@@ -178,7 +176,7 @@ class DisplayLink(
         if (stopped) return
         val surface = surface ?: return
         val client = ShellGate.client ?: return
-        // A pontos terület kb. fél másodperccel a felület után jön: addig várunk, hogy ne kelljen átméretezni.
+        // The exact area arrives about half a second after the surface; waiting avoids a resize.
         if (frame == null && !areaTimedOut) {
             handler.removeCallbacks(areaTimeout)
             handler.postDelayed(areaTimeout, AREA_WAIT_MS)
@@ -215,12 +213,12 @@ class DisplayLink(
         if (pkg == currentApp && videoMoved) return bringBack()
         select(pkg)
         if (pkg == CarApps.SAMSUNG_VIDEO) return
-        val component = CarApps.launcherComponent(pm, pkg) ?: return EventLog.log("Nincs kezdőképernyő: $pkg")
+        val component = CarApps.launcherComponent(pm, pkg) ?: return EventLog.log("No launcher activity: $pkg")
         sendToVideoDisplay { launch(component) }
     }
 
     fun play(uri: Uri) {
-        EventLog.log("Videó lejátszása: $uri")
+        EventLog.log("Playing video: $uri")
         videoStarted = true
         sendToVideoDisplay { play(uri.toString(), CarApps.SAMSUNG_PLAYER) }
     }
@@ -229,13 +227,13 @@ class DisplayLink(
         for (moved in watchdog.takeMovedApps()) {
             val pane = pane(moved.slot)
             val pkg = watchedPackage(pane) ?: continue
-            EventLog.log("Vissza az autóra: $pkg (${pane.name})")
+            EventLog.log("Back to the car: $pkg (${pane.name})")
             val client = ShellGate.client ?: continue
             val taskMoved = moved.taskId != null && moved.movable && try {
                 client.moveTask(pane.slot, moved.taskId)
                 true
             } catch (e: Exception) {
-                EventLog.log("Áthelyezés sikertelen, újraindítás: ${e.message}")
+                EventLog.log("Move failed, relaunching: ${e.message}")
                 false
             }
             if (!taskMoved) relaunch(pane.slot, pkg)
@@ -248,7 +246,7 @@ class DisplayLink(
         try {
             client.block()
         } catch (e: Exception) {
-            EventLog.log("Shell hívás hiba: $e")
+            EventLog.log("Shell call error: $e")
         }
     }
 
@@ -267,7 +265,7 @@ class DisplayLink(
                 client.setSurface(pane.slot, input)
             }
         } catch (e: Exception) {
-            EventLog.log("Második kijelző hiba (${pane.name}): $e")
+            EventLog.log("Second display error (${pane.name}): $e")
         }
     }
 
@@ -277,19 +275,19 @@ class DisplayLink(
         try {
             overlay.attach(renderer.inputSurface(OVERLAY_LAYER), area, dpi)
         } catch (e: Exception) {
-            EventLog.log("Lista megjelenítési hiba: $e")
+            EventLog.log("List display error: $e")
         }
     }
 
     private fun createDisplay(client: ShellClient, pane: Pane, input: Surface, width: Int, height: Int, component: String?) {
         pane.displayId = client.create(pane.slot, input, width, height, dpi)
         pane.size = Rect(0, 0, width, height)
-        EventLog.log("Második kijelző létrehozva (${pane.name}, #${pane.displayId}): ${width}×$height, $dpi dpi")
+        EventLog.log("Second display created (${pane.name}, #${pane.displayId}): ${width}×$height, $dpi dpi")
         if (pane === video && playSharedVideo()) return
         val pkg = component?.substringBefore('/') ?: watchedPackage(pane)
         val unparked = pkg != null && runCatching { client.unpark(pane.slot, pkg) }.getOrDefault(false)
         if (unparked) {
-            EventLog.log("Parkolt app visszahozva (${pane.name}): $pkg")
+            EventLog.log("Parked app restored (${pane.name}): $pkg")
             watchdog.reset(pane.slot)
         } else {
             component?.let { client.launch(it, pane.slot) }
@@ -300,7 +298,7 @@ class DisplayLink(
         if (pane.size?.width() == width && pane.size?.height() == height) return
         client.resize(pane.slot, width, height, dpi)
         pane.size = Rect(0, 0, width, height)
-        EventLog.log("Második kijelző átméretezve (${pane.name}): ${width}×$height")
+        EventLog.log("Second display resized (${pane.name}): ${width}×$height")
     }
 
     private fun rendererFor(surface: Surface): SecondRenderer? {
@@ -309,7 +307,7 @@ class DisplayLink(
             renderer = try {
                 SecondRenderer(surface, surfaceWidth, surfaceHeight, panes.size + 1) { handler.post(::onOutputLost) }
             } catch (e: IllegalStateException) {
-                EventLog.log("Képrajzoló hiba: ${e.cause ?: e}")
+                EventLog.log("Renderer error: ${e.cause ?: e}")
                 return null
             }
             rendererTarget = surface
@@ -344,8 +342,8 @@ class DisplayLink(
 
     private fun playSharedVideo(): Boolean {
         val shared = SharedVideo.take(context) ?: return false
-        EventLog.log("Telefonról küldött videó indítása: $shared")
-        showMessage("Videó a telefonról")
+        EventLog.log("Starting video sent from the phone: $shared")
+        showMessage(context.getString(R.string.video_from_phone))
         when (shared) {
             is SharedVideo.YouTube -> {
                 select(CarApps.YOUTUBE)
@@ -363,7 +361,7 @@ class DisplayLink(
         if (value == mapOn) return
         mapOn = value
         if (persist) Prefs.setMapEnabled(context, value)
-        EventLog.log("Térkép a bal oldalon: ${if (value) "be" else "ki"}")
+        EventLog.log("Maps on the left: ${if (value) "on" else "off"}")
         if (!value && map.displayId != null) {
             send { release(DisplaySlot.MAP) }
             resetPane(map)
@@ -374,16 +372,16 @@ class DisplayLink(
     private fun pauseMapForHeat() {
         if (released || !mapOn) return
         mapPausedForHeat = true
-        EventLog.log("Melegedés: Térkép kikapcsolva (akkukímélés)")
+        EventLog.log("Warming up: Maps turned off (saving battery)")
         setMapOn(false, persist = false)
-        showMessage("Térkép kikapcsolva, a telefon melegszik")
+        showMessage(context.getString(R.string.map_off_warm, appLabel(CarApps.MAPS)))
     }
 
     private fun restoreMapAfterHeat() {
         if (released || !mapPausedForHeat) return
         mapPausedForHeat = false
         if (!Prefs.mapEnabled(context)) return
-        EventLog.log("Lehűlt: Térkép visszakapcsolva")
+        EventLog.log("Cooled down: Maps turned back on")
         setMapOn(true, persist = false)
     }
 
@@ -392,14 +390,14 @@ class DisplayLink(
         try {
             client.block()
         } catch (e: Exception) {
-            if (e.message?.contains(ShellProtocol.NO_DISPLAY) != true) return EventLog.log("Indítás sikertelen: ${e.message}")
-            EventLog.log("A második kijelző eltűnt, újat hozok létre")
+            if (e.message?.contains(ShellProtocol.NO_DISPLAY) != true) return EventLog.log("Launch failed: ${e.message}")
+            EventLog.log("The second display is gone, creating a new one")
             resetPane(video)
             attach()
             try {
                 ShellGate.client?.block()
             } catch (retry: Exception) {
-                EventLog.log("Indítás sikertelen: ${retry.message}")
+                EventLog.log("Launch failed: ${retry.message}")
             }
         }
     }

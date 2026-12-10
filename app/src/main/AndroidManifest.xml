@@ -69,7 +69,7 @@
             android:name="distractionOptimized"
             android:value="true" />
 
-        <!-- Az Android Auto csak „game” kategóriájú appnál engedi a saját autós activityt, menet közben is. -->
+        <!-- Android Auto allows an own car activity, also while driving, only for apps in the "game" category. -->
         <activity
             android:name=".car.CarActivity"
             android:exported="true"
@@ -116,12 +116,12 @@
         <activity
             android:name=".CarAppsActivity"
             android:exported="false"
-            android:label="Appok az autón" />
+            android:label="@string/car_apps_title" />
 
         <activity
             android:name=".LogActivity"
             android:exported="false"
-            android:label="Napló" />
+            android:label="@string/log_title" />
 
         <service
             android:name=".car.SecondScreenCarAppService"

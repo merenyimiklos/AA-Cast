@@ -21,10 +21,10 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.R
+import hu.tukor.aacast.car.input.ActivityTouches
 import hu.tukor.aacast.car.views.CarViews
 import hu.tukor.aacast.car.views.CarViews.Companion.PADDING_PX
 import hu.tukor.aacast.car.views.ListOverlay
-import hu.tukor.aacast.car.input.ActivityTouches
 import hu.tukor.aacast.connection.ShellGate
 import hu.tukor.aacast.media.VideoStore
 import kotlin.concurrent.thread
@@ -58,14 +58,14 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     private val surfaceCallback = object : SurfaceHolder.Callback {
         override fun surfaceCreated(holder: SurfaceHolder) = Unit
 
-        // Induláskor a felület gyorsan kétszer is méretet vált; csak a végsőhöz hozzuk létre a második kijelzőt.
+        // At startup the surface quickly changes size twice; the second display is created only for the final one.
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-            EventLog.log("Autó kijelző (activity, #${display?.displayId}): $width×$height")
+            EventLog.log("Car display (activity, #${display?.displayId}): $width×$height")
             handler.removeCallbacks(applySurface)
             applySurface = Runnable {
                 surfaceSize = Rect(0, 0, width, height)
                 updateArea()
-                // A ~209 dpi-s autós activityben a YouTube nem teljes képernyős lejátszót mutatna.
+                // At the ~209 dpi of the car activity YouTube would not show its fullscreen player.
                 link.setSurface(holder.surface, width, height, DisplayMetrics.DENSITY_DEFAULT)
             }
             handler.postDelayed(applySurface, SURFACE_SETTLE_MS)
@@ -73,7 +73,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
 
         override fun surfaceDestroyed(holder: SurfaceHolder) {
             handler.removeCallbacks(applySurface)
-            EventLog.log("Autó kijelző megszűnt (activity)")
+            EventLog.log("Car display gone (activity)")
             link.surfaceDestroyed()
         }
     }
@@ -81,7 +81,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        EventLog.log("Autós activity indult (kijelző #${display?.displayId})")
+        EventLog.log("Car activity started (display #${display?.displayId})")
         setContentView(buildLayout())
         controller.start()
         refresh()
@@ -97,7 +97,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         controller.release()
-        EventLog.log("Autós activity vége")
+        EventLog.log("Car activity finished")
         super.onDestroy()
     }
 
@@ -134,16 +134,16 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     override fun openPicker() = list.showAppPicker(controller)
 
     override fun openVideoList() {
-        list.open("Videók")
+        list.open(getString(R.string.videos_title))
         if (!VideoStore.hasPermission(this)) {
-            list.addText("Engedélyezd a videók elérését a telefonon az AA Cast alkalmazásban.")
+            list.addText(getString(R.string.videos_permission))
             return
         }
         thread {
             val videos = VideoStore.load(this, VIDEO_LIMIT)
             runOnUiThread {
                 if (!list.isOpen) return@runOnUiThread
-                if (videos.isEmpty()) list.addText("Nem találtam videót a telefonon.")
+                if (videos.isEmpty()) list.addText(getString(R.string.videos_none))
                 videos.forEach(::addVideoRow)
             }
         }
@@ -218,7 +218,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
             visibility = View.GONE
             addView(movedText)
             addView(
-                views.actionButton("Vissza az autóra") { controller.bringBack() },
+                views.actionButton(getString(R.string.bring_back)) { controller.bringBack() },
                 LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = PADDING_PX / 2 },
             )
         }
@@ -227,13 +227,13 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     private fun showSetup(state: ShellGate.State) {
         showPanel(ShellGate.carMessage(state))
         if (state == ShellGate.State.FAILED) {
-            panelActions.addView(views.actionButton("Újrapróbálás") { ShellGate.ensureRunning() })
+            panelActions.addView(views.actionButton(getString(R.string.retry)) { ShellGate.ensureRunning() })
         }
     }
 
     private fun showOverheat() {
-        showPanel(CarController.OVERHEAT_MESSAGE)
-        panelActions.addView(views.actionButton("Újraindítás") { controller.restartAfterOverheat() })
+        showPanel(getString(R.string.car_overheated))
+        panelActions.addView(views.actionButton(getString(R.string.restart)) { controller.restartAfterOverheat() })
     }
 
     private fun showPanel(text: String) {

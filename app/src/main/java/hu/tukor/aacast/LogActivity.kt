@@ -30,13 +30,13 @@ class LogActivity : ComponentActivity() {
         }
         scroll = ScrollView(this).apply { addView(logText) }
         val buttons = LinearLayout(this).apply {
-            addView(views.button("Másolás") { copyToClipboard() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(views.button("Törlés") { clear() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+            addView(views.button(getString(R.string.log_copy)) { copyToClipboard() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(views.button(getString(R.string.log_clear)) { clear() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
                 marginStart = views.padding / 2
             })
         }
         setContentView(views.page(views.column {
-            addView(views.title(if (showsDiagnostics) "Android Auto diagnosztika" else "Napló"))
+            addView(views.title(getString(if (showsDiagnostics) R.string.diagnostics_title else R.string.log_title)))
             addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }))
@@ -60,13 +60,13 @@ class LogActivity : ComponentActivity() {
     }
 
     private fun refresh() {
-        logText.text = content().ifEmpty { "A napló üres." }
+        logText.text = content().ifEmpty { getString(R.string.log_empty) }
         if (!showsDiagnostics) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
     private fun copyToClipboard() {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AA Cast napló", content()))
-        Toast.makeText(this, "Napló a vágólapra másolva", Toast.LENGTH_SHORT).show()
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AA Cast log", content()))
+        Toast.makeText(this, R.string.log_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun clear() {

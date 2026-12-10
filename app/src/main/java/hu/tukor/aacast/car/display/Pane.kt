@@ -8,7 +8,7 @@ class Pane(val slot: Int) {
     var size: Rect? = null
     var drawn: Rect? = null
 
-    val name: String get() = if (slot == DisplaySlot.MAP) "Térkép" else "videó"
+    val name: String get() = if (slot == DisplaySlot.MAP) "map" else "video"
 
     fun forgetDisplay() {
         displayId = null

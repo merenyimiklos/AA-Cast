@@ -9,7 +9,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         EventLog.init(this)
-        EventLog.log("Alkalmazás elindult")
+        EventLog.log("App started")
         CarEntryMode.apply(this)
         ShellGate.init(this)
         CarConnectionWatcher.init(this)

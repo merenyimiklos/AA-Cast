@@ -23,12 +23,12 @@ import hu.tukor.aacast.connection.WifiNetworks
 
 class MainActivity : ComponentActivity() {
 
-    private inner class StatusRow(private val label: String, buttonText: String, onClick: () -> Unit) {
+    private inner class StatusRow(private val label: Int, buttonText: Int, onClick: () -> Unit) {
         val status = views.text()
-        val button = views.button(buttonText, onClick)
+        val button = views.button(getString(buttonText), onClick)
 
         fun update(ok: Boolean) {
-            status.text = (if (ok) "✅ " else "❌ ") + label
+            status.text = (if (ok) "✅ " else "❌ ") + getString(label)
             button.visibility = if (ok) View.GONE else View.VISIBLE
         }
     }
@@ -57,20 +57,14 @@ class MainActivity : ComponentActivity() {
             Prefs.setAutoOpenOnConnect(this, !Prefs.autoOpenOnConnect(this))
             refresh()
         }
-        videoRow = StatusRow("Videók listázása (Samsung Videólejátszóhoz)", "Videók elérésének engedélyezése") {
+        videoRow = StatusRow(R.string.main_video_access, R.string.main_video_access_button) {
             permissionRequest.launch(Manifest.permission.READ_MEDIA_VIDEO)
         }
-        notificationRow = StatusRow(
-            "Értesítések (párosítás, és ha az AA Cast nem tud elindulni)", "Értesítések engedélyezése",
-        ) { permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        batteryRow = StatusRow(
-            "Akkukímélő kivétel (kell a háttérbeli auto-starthoz)", "Akkukímélő kikapcsolása", ::requestBatteryExemption,
-        )
-        locationRow = StatusRow(
-            "Helyengedély „mindig” (csak ezzel látszik a Wi-Fi neve; a szerver indításkor magától is megadja)",
-            "Helyengedély (a Wi-Fi nevéhez)",
-            ::requestLocation,
-        )
+        notificationRow = StatusRow(R.string.main_notifications, R.string.main_notifications_button) {
+            permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        batteryRow = StatusRow(R.string.main_battery, R.string.main_battery_button, ::requestBatteryExemption)
+        locationRow = StatusRow(R.string.main_location, R.string.main_location_button, ::requestLocation)
         wifiList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         KeepAliveService.start(this)
         setContentView(views.page(ScrollView(this).apply { addView(content()) }))
@@ -89,54 +83,55 @@ class MainActivity : ComponentActivity() {
 
     private fun content() = views.column {
         addView(views.title("AA Cast"))
-        addView(views.text(INTRO))
+        addView(views.text(getString(R.string.main_intro)))
         addView(serverStatus)
         addView(entryStatus)
         addView(serverAction)
         addView(autoOpenButton)
-        addView(views.button("Appok az autón") { open(CarAppsActivity::class.java) })
+        addView(views.button(getString(R.string.car_apps_title)) { open(CarAppsActivity::class.java) })
         addRow(videoRow)
         addRow(notificationRow)
         addRow(batteryRow)
-        addView(views.heading("Wi-Fi hálózatok"))
-        addView(views.text(WIFI_HELP))
+        addView(views.heading(getString(R.string.main_wifi_heading)))
+        addView(views.text(getString(R.string.main_wifi_help)))
         addRow(locationRow)
         addView(wifiList)
-        addView(views.button("Napló (hibakereséshez)") { open(LogActivity::class.java) })
-        addView(views.button("Párosítás újra") { PairingReceiver.start(this@MainActivity) })
+        addView(views.button(getString(R.string.main_log)) { open(LogActivity::class.java) })
+        addView(views.button(getString(R.string.main_pair_again)) { PairingReceiver.start(this@MainActivity) })
         addView(diagnosticsButton())
-        addView(views.text(SETUP_HELP))
+        addView(views.text(getString(R.string.main_setup_help)))
     }
 
     private fun refresh() {
-        autoOpenButton.text = if (Prefs.autoOpenOnConnect(this)) "✅ Csatlakozáskor előtérbe (be)" else "Csatlakozáskor előtérbe (ki)"
+        autoOpenButton.text = getString(if (Prefs.autoOpenOnConnect(this)) R.string.main_auto_open_on else R.string.main_auto_open_off)
         val notificationsAllowed = isGranted(Manifest.permission.POST_NOTIFICATIONS)
         videoRow.update(isGranted(Manifest.permission.READ_MEDIA_VIDEO))
         notificationRow.update(notificationsAllowed)
         batteryRow.update(getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
         locationRow.update(WifiNetworks.hasLocationPermission(this))
         refreshWifiList()
-        entryStatus.text = CarEntryMode.phoneSummary(CarEntryMode.apply(this))
+        entryStatus.text = CarEntryMode.phoneSummary(this, CarEntryMode.apply(this))
         refreshServer(notificationsAllowed)
     }
 
     private fun refreshServer(notificationsAllowed: Boolean) {
         val state = ShellGate.state()
         serverStatus.text = when (state) {
-            ShellGate.State.NOT_PAIRED -> "❌ Még nincs párosítva"
-            ShellGate.State.STARTING -> "⏳ Indítás…"
-            ShellGate.State.FAILED -> ShellGate.lastError?.let { "❌ Nem fut: $it" } ?: "💤 Az autó csatlakozásakor indul"
-            ShellGate.State.READY -> "✅ Szerver kész — indítsd az „AA Cast” ikont az autón"
+            ShellGate.State.NOT_PAIRED -> getString(R.string.main_not_paired)
+            ShellGate.State.STARTING -> getString(R.string.main_starting)
+            ShellGate.State.FAILED -> ShellGate.lastError?.let { getString(R.string.main_not_running, it) }
+                ?: getString(R.string.main_waiting_for_car)
+            ShellGate.State.READY -> getString(R.string.main_ready)
         }
         when (state) {
-            ShellGate.State.NOT_PAIRED -> setServerAction("Párosítás") {
+            ShellGate.State.NOT_PAIRED -> setServerAction(getString(R.string.main_pair)) {
                 if (notificationsAllowed) {
                     PairingReceiver.start(this)
                 } else {
                     permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
-            ShellGate.State.FAILED -> setServerAction("Indítás újra") { ShellGate.ensureRunning() }
+            ShellGate.State.FAILED -> setServerAction(getString(R.string.main_restart)) { ShellGate.ensureRunning() }
             else -> serverAction.visibility = View.GONE
         }
     }
@@ -144,7 +139,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshWifiList() {
         wifiList.removeAllViews()
         val allowed = WifiNetworks.allowed(this).sorted()
-        if (allowed.isEmpty()) wifiList.addView(views.text("Még nincs hálózat: bármelyik Wi-Fi-n indulhat."))
+        if (allowed.isEmpty()) wifiList.addView(views.text(getString(R.string.main_no_wifi)))
         allowed.forEach { ssid ->
             wifiList.addView(views.button("✕  $ssid") {
                 WifiNetworks.remove(this, ssid)
@@ -153,7 +148,7 @@ class MainActivity : ComponentActivity() {
         }
         val current = WifiNetworks.currentSsid(this)
         if (current != null && current !in allowed) {
-            wifiList.addView(views.button("+  Jelenlegi Wi-Fi hozzáadása: $current") {
+            wifiList.addView(views.button(getString(R.string.main_add_wifi, current)) {
                 WifiNetworks.add(this, current)
                 refreshWifiList()
             })
@@ -161,11 +156,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun diagnosticsButton(): Button {
-        val button = views.button(DIAGNOSTICS_TITLE)
+        val button = views.button(getString(R.string.diagnostics_title))
         button.setOnClickListener {
-            button.text = "Diagnosztika fut…"
-            AaDiagnostics.capture(this, "kézi") {
-                button.text = DIAGNOSTICS_TITLE
+            button.text = getString(R.string.main_diagnostics_running)
+            AaDiagnostics.capture(this, "manual") {
+                button.text = getString(R.string.diagnostics_title)
                 startActivity(Intent(this, LogActivity::class.java).putExtra(LogActivity.EXTRA_DIAGNOSTICS, true))
             }
         }
@@ -201,22 +196,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val DIAGNOSTICS_TITLE = "Android Auto diagnosztika"
         const val SERVER_STATUS_SP = 17f
-        const val INTRO = "Az autó kijelzőjén a választott app (pl. YouTube, Samsung Videólejátszó) egy második, " +
-            "láthatatlan képernyőn fut, így a telefon közben szabadon használható."
-        const val WIFI_HELP = "Az AA Cast csak ezeken a Wi-Fi-ken kapcsolja be magától a vezeték nélküli hibakeresést, " +
-            "így máshol nem ugrik fel az engedélykérés. Az első autós indítás hálózata magától felkerül; " +
-            "üres listánál bármelyiken indulhat. Ha az autó egy új Wi-Fi-n van, az autón az " +
-            "Újrapróbálás felveszi."
-        const val SETUP_HELP = "Beállítás (egyszer):\n" +
-            "1. Engedélyezd fent az értesítéseket és az akkukímélő kivételt.\n" +
-            "2. Wi-Fi-hálózaton nyomd meg a Párosítás gombot. Megnyílnak a Fejlesztői beállítások: " +
-            "Vezeték nélküli hibakeresés → bekapcsolás → Párosítás kóddal. A kódot az értesítésbe írd be.\n" +
-            "3. Állandó app lista + gyári AA sáv: telepítsd KingInstallerrel (Installed by: Play Store). " +
-            "A sima adb telepítésnél az AA „Package DENIED”-et ad, és menet közben eltűnhet az ikon.\n" +
-            "4. Android Autóban: Fejlesztői beállítások → Ismeretlen források.\n\n" +
-            "Utána a szerver magától indul (autó / Wi-Fi / telefon boot). Az első alkalommal az autóban " +
-            "a telefon megkérdezheti a hibakeresést a hálózaton: válaszd a „Mindig” lehetőséget."
     }
 }

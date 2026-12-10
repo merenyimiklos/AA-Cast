@@ -54,8 +54,8 @@ sealed class SharedVideo {
 
         fun pending(context: Context): Boolean = Prefs.sharedVideo(context) != null
 
-        // A szerver által indított lejátszó csak médiatár-címet nyithat meg: más appok címét név és méret alapján
-        // keressük meg benne.
+        // The player started by the server can only open MediaStore URIs, so other apps' URIs are looked up
+        // there by name and size.
         private fun mediaStoreUri(context: Context, uri: Uri): Uri? {
             if (uri.authority == MediaStore.AUTHORITY && uri.pathSegments.firstOrNull() != "picker") return uri
             if (!VideoStore.hasPermission(context)) return null
@@ -74,7 +74,7 @@ sealed class SharedVideo {
                         null
                     }
                 }
-            }.onFailure { EventLog.log("Megosztott videó keresése sikertelen: $it") }.getOrNull()
+            }.onFailure { EventLog.log("Looking up the shared video failed: $it") }.getOrNull()
         }
 
         private fun nameAndSize(context: Context, uri: Uri): Pair<String, Long>? = context.contentResolver.query(

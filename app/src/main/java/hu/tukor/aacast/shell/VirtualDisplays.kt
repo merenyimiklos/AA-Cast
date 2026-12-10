@@ -48,7 +48,7 @@ class VirtualDisplays(private val displayManager: DisplayManager) {
         const val TOUCH_FEEDBACK_DISABLED = 1 shl 13
         const val OWN_FOCUS = 1 shl 14
 
-        // ROTATES_WITH_CONTENT nélkül: az álló tájolást kérő appok különben oldalra fordítanák a képet.
+        // Without ROTATES_WITH_CONTENT: apps requesting portrait would otherwise turn the picture sideways.
         const val FLAGS = PUBLIC or OWN_CONTENT_ONLY or SUPPORTS_TOUCH or DESTROY_CONTENT_ON_REMOVAL or
             TRUSTED or OWN_DISPLAY_GROUP or ALWAYS_UNLOCKED or TOUCH_FEEDBACK_DISABLED or OWN_FOCUS
     }

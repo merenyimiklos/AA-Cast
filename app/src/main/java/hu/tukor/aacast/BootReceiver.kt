@@ -7,7 +7,7 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
-        EventLog.log("Telefon indulás: AA Cast készenlét")
+        EventLog.log("Phone booted: AA Cast on standby")
         KeepAliveService.start(context)
     }
 }

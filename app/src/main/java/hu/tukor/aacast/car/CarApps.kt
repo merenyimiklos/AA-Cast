@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import hu.tukor.aacast.Prefs
+import hu.tukor.aacast.R
 
 object CarApps {
 
@@ -71,12 +72,6 @@ object CarApps {
 
     fun isLaunchable(pm: PackageManager, pkg: String) = pkg == SAMSUNG_VIDEO || pm.getLaunchIntentForPackage(pkg) != null
 
-    fun drmNote(pkg: String): String? = if (pkg in DRM_PROTECTED) "Fekete kép (DRM)" else null
+    fun drmNote(context: Context, pkg: String): String? = if (pkg in DRM_PROTECTED) context.getString(R.string.drm_note) else null
 
-    fun withArticle(name: String): String {
-        val startsWithVowel = name.firstOrNull()?.lowercaseChar()?.let { it in VOWELS } == true
-        return (if (startsWithVowel) "Az " else "A ") + name
-    }
-
-    private const val VOWELS = "aáeéiíoóöőuúüű"
 }

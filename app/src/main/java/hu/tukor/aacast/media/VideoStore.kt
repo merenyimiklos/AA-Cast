@@ -10,13 +10,12 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.core.content.ContextCompat
 import hu.tukor.aacast.EventLog
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 object VideoStore {
 
-    private val DATE_FORMAT = SimpleDateFormat("yyyy.MM.dd.", Locale.forLanguageTag("hu"))
+    private val DATE_FORMAT = DateFormat.getDateInstance(DateFormat.SHORT)
 
     data class Video(val uri: Uri, val name: String, val durationMs: Long, val addedSec: Long) {
         val details: String
@@ -45,7 +44,7 @@ object VideoStore {
                 }
             }
         } catch (e: RuntimeException) {
-            EventLog.log("Videólista hiba: $e")
+            EventLog.log("Video list error: $e")
         }
         return videos
     }

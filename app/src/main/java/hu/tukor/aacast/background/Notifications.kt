@@ -11,13 +11,14 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import hu.tukor.aacast.MainActivity
+import hu.tukor.aacast.R
 
 object Notifications {
 
-    enum class Channel(val id: String, val title: String, val importance: Int) {
-        SERVER_PROBLEM("server", "Szerver állapot", NotificationManager.IMPORTANCE_HIGH),
-        KEEP_ALIVE("keepalive", "Készenlét", NotificationManager.IMPORTANCE_LOW),
-        PAIRING("pairing", "Párosítás", NotificationManager.IMPORTANCE_HIGH),
+    enum class Channel(val id: String, val title: Int, val importance: Int) {
+        SERVER_PROBLEM("server", R.string.channel_server, NotificationManager.IMPORTANCE_HIGH),
+        KEEP_ALIVE("keepalive", R.string.channel_keepalive, NotificationManager.IMPORTANCE_LOW),
+        PAIRING("pairing", R.string.channel_pairing, NotificationManager.IMPORTANCE_HIGH),
     }
 
     const val SERVER_PROBLEM_ID = 1
@@ -25,7 +26,7 @@ object Notifications {
     const val PAIRING_ID = 3
 
     fun builder(context: Context, channel: Channel): NotificationCompat.Builder {
-        manager(context).createNotificationChannel(NotificationChannel(channel.id, channel.title, channel.importance))
+        manager(context).createNotificationChannel(NotificationChannel(channel.id, context.getString(channel.title), channel.importance))
         return NotificationCompat.Builder(context, channel.id)
     }
 
@@ -48,7 +49,7 @@ object Notifications {
         if (!canPost(context)) return
         val notification = builder(context, Channel.SERVER_PROBLEM)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle("Az AA Cast nem tud elindulni")
+            .setContentTitle(context.getString(R.string.server_problem_title))
             .setContentText(reason)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
             .setContentIntent(openApp(context))

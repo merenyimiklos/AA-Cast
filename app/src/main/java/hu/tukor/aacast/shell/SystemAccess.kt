@@ -9,7 +9,7 @@ import android.os.IBinder
 object SystemAccess {
 
     fun exec(vararg command: String): String {
-        // Egyetlen kimeneti folyam: külön olvasva a megtelt stderr-puffer blokkolná a folyamatot.
+        // A single output stream: read separately, a full stderr buffer would block the process.
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().use { it.readText() }
         process.waitFor()

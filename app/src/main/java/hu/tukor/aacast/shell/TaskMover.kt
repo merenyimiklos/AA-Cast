@@ -35,8 +35,8 @@ class TaskMover(private val displays: VirtualDisplays) {
                 moveToDisplay(task.id, Display.DEFAULT_DISPLAY)
                 moveToBack(task.id)
                 parked += ParkedTask(task.id, pkg, slot)
-                SystemAccess.log("park: task ${task.id} ($pkg) slot $slot -> telefon")
-            }.onFailure { SystemAccess.log("park sikertelen ${task.id}: $it") }
+                SystemAccess.log("park: task ${task.id} ($pkg) slot $slot -> phone")
+            }.onFailure { SystemAccess.log("park failed ${task.id}: $it") }
         }
     }
 
@@ -47,14 +47,14 @@ class TaskMover(private val displays: VirtualDisplays) {
         parked.removeAll(remembered)
         for (task in remembered) {
             if (tryMove(task.taskId, target)) {
-                SystemAccess.log("unpark: task ${task.taskId} ($pkg) -> kijelző #$target")
+                SystemAccess.log("unpark: task ${task.taskId} ($pkg) -> display #$target")
                 return true
             }
         }
         val ours = displays.validDisplayIds()
         val onPhone = rootTasks().firstOrNull { it.displayId !in ours && it.singleApp == pkg } ?: return false
         return tryMove(onPhone.id, target).also { moved ->
-            if (moved) SystemAccess.log("unpark (keresés): task ${onPhone.id} ($pkg) -> kijelző #$target")
+            if (moved) SystemAccess.log("unpark (search): task ${onPhone.id} ($pkg) -> display #$target")
         }
     }
 

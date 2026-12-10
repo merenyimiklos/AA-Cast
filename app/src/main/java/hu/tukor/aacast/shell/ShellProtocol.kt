@@ -4,7 +4,7 @@ import android.os.IBinder.FIRST_CALL_TRANSACTION
 
 object ShellProtocol {
     const val DESCRIPTOR = "hu.tukor.aacast.IShellService"
-    const val NO_DISPLAY = "A második kijelző nem létezik"
+    const val NO_DISPLAY = "The second display does not exist"
 
     const val CREATE = FIRST_CALL_TRANSACTION
     const val SET_SURFACE = FIRST_CALL_TRANSACTION + 1

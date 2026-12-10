@@ -9,8 +9,8 @@ class PaneLayout(val map: Rect?, val videoDisplay: Rect, val videoDrawn: Rect) {
         private const val MAP_MIN_FRAME_WIDTH_PX = 600
         private const val GAP_PX = 6
 
-        // A videó kijelzője a teljes kerethez méreteződik, a látható részbe csak kicsinyítve kerül:
-        // így a gombok megjelenésekor nem kell átméretezni, és a YouTube nem építi újra a lejátszóját.
+        // The video display is sized to the full frame and only scaled down into the visible part,
+        // so showing the buttons needs no resize and YouTube does not rebuild its player.
         fun compute(frame: Rect, visible: Rect, withMap: Boolean): PaneLayout {
             if (!withMap || frame.width() < MAP_MIN_FRAME_WIDTH_PX) return PaneLayout(null, frame, fit(frame, visible))
             val map = Rect(frame.left, frame.top, frame.left + frame.width() / 3, frame.bottom)

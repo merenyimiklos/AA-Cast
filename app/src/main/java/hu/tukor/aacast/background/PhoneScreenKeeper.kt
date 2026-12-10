@@ -10,7 +10,7 @@ import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.connection.ShellClient
 import hu.tukor.aacast.connection.ShellGate
 
-// Lezárt telefonnál a rendszer a második kijelzőket is elaltatná, ezért csak a telefon paneljét sötétítjük el.
+// On a locked phone the system would put the second displays to sleep too, so only the phone panel is darkened.
 object PhoneScreenKeeper {
 
     private const val PANEL_OFF_FAST_MS = 40L
@@ -48,7 +48,7 @@ object PhoneScreenKeeper {
         }
     }
 
-    // A Samsung a SCREEN_OFF üzenetet késve vagy egyáltalán nem küldi, ezért a kijelző állapotát figyeljük.
+    // Samsung sends SCREEN_OFF late or not at all, so the display state is watched instead.
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayChanged(displayId: Int) {
             if (displayId == Display.DEFAULT_DISPLAY) checkPhoneDisplay()
@@ -65,7 +65,7 @@ object PhoneScreenKeeper {
         active = true
         displayManager().registerDisplayListener(displayListener, handler)
         ShellGate.onStateChanged.add(shellStateListener)
-        EventLog.log("Telefon kijelzőfigyelés indul")
+        EventLog.log("Phone display watch started")
         phoneOn = true
         checkPhoneDisplay()
     }
@@ -89,12 +89,12 @@ object PhoneScreenKeeper {
         val state = displayManager().getDisplay(Display.DEFAULT_DISPLAY)?.state ?: Display.STATE_UNKNOWN
         if (state != lastState) {
             lastState = state
-            EventLog.log("Telefon kijelző állapota: $state, sötét panel: $panelOff")
+            EventLog.log("Phone display state: $state, panel dark: $panelOff")
         }
         val on = state == Display.STATE_ON
         when {
             phoneOn && !on -> onScreenOff()
-            !phoneOn && on && panelOff && sleepCheckPending -> exitDark("felébresztették, mielőtt kiderült az elalvás oka")
+            !phoneOn && on && panelOff && sleepCheckPending -> exitDark("woken before the sleep reason was known")
             !phoneOn && on && panelOff -> darken()
         }
         phoneOn = on
@@ -102,7 +102,7 @@ object PhoneScreenKeeper {
 
     private fun onScreenOff() {
         if (ShellGate.client == null) {
-            EventLog.log("Telefon kikapcsolt, a szerverre várok")
+            EventLog.log("Phone turned off, waiting for the server")
             pendingOff = true
             return
         }
@@ -126,15 +126,15 @@ object PhoneScreenKeeper {
     private fun onSleptWhileDark(reason: String) {
         val byUser = reason.isEmpty() || USER_SLEEP_REASONS.any { reason.contains(it, ignoreCase = true) }
         if (byUser) {
-            exitDark("elalvás oka: ${reason.ifEmpty { "ismeretlen" }}")
+            exitDark("sleep reason: ${reason.ifEmpty { "unknown" }}")
         } else {
-            EventLog.log("A rendszer elaludt ($reason), a panel sötét marad")
+            EventLog.log("The system went to sleep ($reason), the panel stays dark")
             goDark()
         }
     }
 
     private fun exitDark(why: String) {
-        EventLog.log("Telefon kijelzője: be (lezárási képernyő), $why")
+        EventLog.log("Phone display: on (lock screen), $why")
         cancelSleepCheck()
         panelOff = false
         handler.removeCallbacks(keepPanelOff)
@@ -145,7 +145,7 @@ object PhoneScreenKeeper {
     }
 
     private fun goDark() {
-        EventLog.log("Telefon kijelzője: sötét, a rendszer ébren marad")
+        EventLog.log("Phone display: dark, the system stays awake")
         CarEvents.phoneLocked()
         panelOff = true
         acquireWakeLock()
@@ -183,6 +183,6 @@ object PhoneScreenKeeper {
 
     private fun shell(block: ShellClient.() -> Unit) {
         runCatching { ShellGate.client?.block() }
-            .onFailure { EventLog.log("Telefon kijelző vezérlése sikertelen: $it") }
+            .onFailure { EventLog.log("Phone display control failed: $it") }
     }
 }

@@ -60,7 +60,7 @@ object ShellServer {
             "getContentProviderExternal", String::class.java, Int::class.javaPrimitiveType,
             IBinder::class.java, String::class.java,
         ).invoke(am, ShellBinderProvider.AUTHORITY, 0, token, PROCESS_NAME)
-            ?: throw IllegalStateException("Az AA Cast providere nem érhető el")
+            ?: throw IllegalStateException("The AA Cast provider is not available")
         try {
             val provider = holder.javaClass.getField("provider").get(holder)!!
             val extras = Bundle().apply { putBinder(ShellBinderProvider.KEY_BINDER, service) }

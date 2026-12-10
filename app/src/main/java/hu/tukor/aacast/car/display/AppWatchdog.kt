@@ -1,8 +1,10 @@
 package hu.tukor.aacast.car.display
 
+import android.content.Context
 import android.os.Handler
 import android.os.SystemClock
 import hu.tukor.aacast.EventLog
+import hu.tukor.aacast.R
 import hu.tukor.aacast.car.CarApps
 import hu.tukor.aacast.connection.ShellClient
 import hu.tukor.aacast.connection.ShellGate
@@ -10,7 +12,7 @@ import hu.tukor.aacast.shell.DisplaySlot
 import hu.tukor.aacast.shell.RootTask
 import kotlin.concurrent.thread
 
-class AppWatchdog(private val handler: Handler, private val host: Host) {
+class AppWatchdog(private val context: Context, private val handler: Handler, private val host: Host) {
 
     interface Host {
         fun isShowing(): Boolean
@@ -84,7 +86,7 @@ class AppWatchdog(private val handler: Handler, private val host: Host) {
     fun onPhoneLocked() {
         if (released || !host.isShowing()) return
         if (anyMoved()) {
-            EventLog.log("Telefon lezárva: vissza az autóra")
+            EventLog.log("Phone locked: back to the car")
             host.bringBack()
             return
         }
@@ -114,7 +116,7 @@ class AppWatchdog(private val handler: Handler, private val host: Host) {
                 inFlight = false
                 if (released) return@post
                 result.onSuccess(::apply).onFailure {
-                    if (!failureLogged) EventLog.log("Appfigyelés hiba: $it")
+                    if (!failureLogged) EventLog.log("App watch error: $it")
                     failureLogged = true
                 }
                 schedule()
@@ -144,7 +146,7 @@ class AppWatchdog(private val handler: Handler, private val host: Host) {
             changed = apply(observation, returning) || changed
         }
         if (returning && anyMoved()) {
-            EventLog.log("Telefon lezárva: vissza az autóra")
+            EventLog.log("Phone locked: back to the car")
             host.bringBack()
             return
         }
@@ -183,8 +185,8 @@ class AppWatchdog(private val handler: Handler, private val host: Host) {
         state.moved = true
         state.movedTask = task.id
         state.movable = task.singleApp == target.pkg
-        EventLog.log("${target.pkg} átkerült a telefonra (${target.pane.name}, kijelző #${task.displayId})")
-        if (announce) host.showMessage("${CarApps.withArticle(host.appLabel(target.pkg))} átkerült a telefonra")
+        EventLog.log("${target.pkg} moved to the phone (${target.pane.name}, display #${task.displayId})")
+        if (announce) host.showMessage(context.getString(R.string.moved_to_phone, host.appLabel(target.pkg)))
     }
 
     private fun restartAfterCrash(state: PaneState, target: Target) {
@@ -193,19 +195,19 @@ class AppWatchdog(private val handler: Handler, private val host: Host) {
         val pkg = target.pkg
         val now = SystemClock.elapsedRealtime()
         while (state.restarts.isNotEmpty() && now - state.restarts.first() > RESTART_WINDOW_MS) state.restarts.removeFirst()
-        val subject = CarApps.withArticle(host.appLabel(pkg))
+        val label = host.appLabel(pkg)
         if (state.restarts.size >= MAX_RESTARTS) {
-            EventLog.log("$pkg ismét leállt, nem indítom újra (${target.pane.name})")
-            host.showMessage("$subject többször leállt. Indítsd újra az appválasztóból.")
+            EventLog.log("$pkg stopped again, not relaunching (${target.pane.name})")
+            host.showMessage(context.getString(R.string.app_keeps_crashing, label))
             return
         }
         if (pkg == CarApps.SAMSUNG_VIDEO) {
-            EventLog.log("A videólejátszó leállt (${target.pane.name})")
+            EventLog.log("The video player stopped (${target.pane.name})")
             return
         }
         state.restarts.addLast(now)
-        EventLog.log("$pkg leállt, újraindítás (${target.pane.name})")
-        host.showMessage("$subject leállt, újraindítom")
+        EventLog.log("$pkg stopped, relaunching (${target.pane.name})")
+        host.showMessage(context.getString(R.string.app_restarting, label))
         host.relaunch(target.pane.slot, pkg)
     }
 

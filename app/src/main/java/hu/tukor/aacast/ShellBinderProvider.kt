@@ -12,7 +12,7 @@ class ShellBinderProvider : ContentProvider() {
     override fun onCreate() = true
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        if (Binder.getCallingUid() != SHELL_UID) throw SecurityException("Csak a shell hívhatja")
+        if (Binder.getCallingUid() != SHELL_UID) throw SecurityException("Only the shell may call this")
         if (method == METHOD) extras?.getBinder(KEY_BINDER)?.let(ShellGate::onBinderReceived)
         return null
     }

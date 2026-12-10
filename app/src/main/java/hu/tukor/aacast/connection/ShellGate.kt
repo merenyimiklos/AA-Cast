@@ -10,6 +10,7 @@ import android.os.IBinder
 import android.os.Looper
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.Listeners
+import hu.tukor.aacast.R
 import hu.tukor.aacast.notifyOnMain
 import kotlin.concurrent.thread
 
@@ -42,14 +43,14 @@ object ShellGate {
 
     private val retry = Runnable { start() }
     private val startTimeout = Runnable {
-        if (client == null) fail("A szerver nem jelentkezett")
+        if (client == null) fail(appContext.getString(R.string.server_no_response))
     }
 
     fun init(context: Context) {
         appContext = context.applicationContext
         handler.postDelayed(::autoStart, EXISTING_SERVER_WAIT_MS)
         watchWifi()
-        handler.postDelayed({ if (!carConnected) releaseAdbWifi("nincs autó") }, EXISTING_SERVER_WAIT_MS)
+        handler.postDelayed({ if (!carConnected) releaseAdbWifi("no car") }, EXISTING_SERVER_WAIT_MS)
     }
 
     fun state(): State = when {
@@ -60,13 +61,10 @@ object ShellGate {
     }
 
     fun carMessage(state: State): String = when (state) {
-        State.NOT_PAIRED -> "Párosítsd egyszer az AA Castot a telefonon: AA Cast app → Párosítás."
-        State.STARTING -> "Indítás…"
-        State.FAILED -> blockedSsid?.let {
-            "A(z) „$it” Wi-Fi nincs az AA Cast hálózatai között, ezért magától nem indult el. " +
-                "Az Újrapróbálás elindítja, és felveszi ezt a hálózatot."
-        } ?: ("Nem sikerült elindítani: ${lastError ?: "ismeretlen hiba"}. " +
-            "A telefonnak Wi-Fi-re (pl. az autós adapterére) kell csatlakoznia.")
+        State.NOT_PAIRED -> appContext.getString(R.string.car_not_paired)
+        State.STARTING -> appContext.getString(R.string.car_starting)
+        State.FAILED -> blockedSsid?.let { appContext.getString(R.string.car_wifi_blocked, it) }
+            ?: appContext.getString(R.string.car_start_failed, lastError ?: appContext.getString(R.string.unknown_error))
         State.READY -> ""
     }
 
@@ -76,7 +74,7 @@ object ShellGate {
             ensureRunning(manual = false)
         } else {
             handler.removeCallbacks(retry)
-            releaseAdbWifi("az autó lecsatlakozott")
+            releaseAdbWifi("the car disconnected")
         }
     }
 
@@ -105,7 +103,7 @@ object ShellGate {
         retryIndex = 0
         handler.removeCallbacks(startTimeout)
         handler.removeCallbacks(retry)
-        EventLog.log("Szerver csatlakozott")
+        EventLog.log("Server connected")
         onStateChanged.notifyOnMain()
     }
 
@@ -113,13 +111,13 @@ object ShellGate {
         if (client != null || starting || !AdbStarter.isPaired(appContext)) return
         val ssid = WifiNetworks.currentSsid(appContext)
         if (!manualStart && WifiNetworks.isBlocked(appContext, ssid)) return block(ssid)
-        if (ssid == null) EventLog.log("Szerver: a Wi-Fi neve nem olvasható (helyengedély / helymeghatározás)")
+        if (ssid == null) EventLog.log("Server: the Wi-Fi name cannot be read (location permission / location services)")
         blockedSsid = null
         startSsid = ssid
         starting = true
         onStateChanged.notifyOnMain()
-        EventLog.log("Szerver indítása…")
-        thread(name = "AA Cast indítás") {
+        EventLog.log("Starting the server…")
+        thread(name = "AACast-start") {
             val result = runCatching { AdbStarter.startServer(appContext) }
             handler.post {
                 result
@@ -130,9 +128,9 @@ object ShellGate {
     }
 
     private fun block(ssid: String?) {
-        if (blockedSsid != ssid) EventLog.log("Szerver: a(z) „$ssid” Wi-Fi nincs engedélyezve, nem indítom")
+        if (blockedSsid != ssid) EventLog.log("Server: Wi-Fi \"$ssid\" is not allowed, not starting")
         blockedSsid = ssid
-        lastError = "a(z) „$ssid” Wi-Fi nincs az engedélyezett hálózatok között"
+        lastError = appContext.getString(R.string.wifi_not_allowed, ssid)
         handler.removeCallbacks(retry)
         onStateChanged.notifyOnMain()
     }
@@ -140,7 +138,7 @@ object ShellGate {
     private fun fail(error: String) {
         starting = false
         lastError = error
-        EventLog.log("Szerver indítása sikertelen: $error")
+        EventLog.log("Server start failed: $error")
         onStateChanged.notifyOnMain()
         scheduleRetry()
     }
@@ -148,12 +146,12 @@ object ShellGate {
     private fun scheduleRetry() {
         if (client != null || !AdbStarter.isPaired(appContext)) return
         if (retryIndex > RETRY_DELAYS_MS.lastIndex) {
-            EventLog.log("Szerver: nincs több újrapróbálás")
+            EventLog.log("Server: no more retries")
             return
         }
         val delay = RETRY_DELAYS_MS[retryIndex++]
         handler.removeCallbacks(retry)
-        EventLog.log("Szerver újrapróbálás ${delay / 1000} mp múlva…")
+        EventLog.log("Server retry in ${delay / 1000} s…")
         handler.postDelayed(retry, delay)
     }
 
@@ -161,14 +159,14 @@ object ShellGate {
         val ssid = startSsid
         startSsid = null
         if (ssid != null && carConnected && WifiNetworks.add(appContext, ssid)) {
-            EventLog.log("„$ssid” Wi-Fi felvéve az engedélyezett hálózatok közé")
+            EventLog.log("Wi-Fi \"$ssid\" added to the allowed networks")
         }
     }
 
     private fun onServerDied(binder: IBinder) {
         if (client?.binder !== binder) return
         client = null
-        EventLog.log("Szerver leállt")
+        EventLog.log("Server stopped")
         onStateChanged.notifyOnMain()
         autoStart()
     }
@@ -183,7 +181,7 @@ object ShellGate {
                 }
 
                 override fun onLost(network: Network) {
-                    handler.post { releaseAdbWifi("a Wi-Fi megszűnt") }
+                    handler.post { releaseAdbWifi("Wi-Fi lost") }
                 }
             },
         )
@@ -192,7 +190,7 @@ object ShellGate {
     private fun releaseAdbWifi(reason: String) {
         if (starting) return
         if (AdbStarter.releaseAdbWifi(appContext)) {
-            EventLog.log("Vezeték nélküli hibakeresés kikapcsolva ($reason), hogy más Wi-Fi-n ne kérdezzen rá")
+            EventLog.log("Wireless debugging turned off ($reason) so it does not prompt on other Wi-Fi networks")
         }
     }
 }

@@ -19,6 +19,7 @@ import android.sun.security.x509.X509CertImpl
 import android.sun.security.x509.X509CertInfo
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.Prefs
+import hu.tukor.aacast.R
 import hu.tukor.aacast.shell.ShellServer
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.android.AdbMdns
@@ -49,10 +50,10 @@ object AdbStarter {
 
     fun pair(context: Context, code: String) {
         val (host, port) = discover(context, AdbMdns.SERVICE_TYPE_TLS_PAIRING, PAIRING_DISCOVERY_MS)
-            ?: throw IllegalStateException("Nem találom a párosítást: hagyd nyitva a „Párosítás kóddal” ablakot")
+            ?: throw IllegalStateException(context.getString(R.string.adb_pairing_not_found))
         val manager = Manager(context)
-        check(manager.pair(host, port, code)) { "A párosítás sikertelen (rossz kód?)" }
-        EventLog.log("ADB párosítás sikeres")
+        check(manager.pair(host, port, code)) { context.getString(R.string.adb_pairing_failed) }
+        EventLog.log("ADB pairing succeeded")
         Prefs.setAdbPaired(context, true)
         connect(context, manager)
         try {
@@ -71,20 +72,20 @@ object AdbStarter {
 
     fun startServer(context: Context) {
         val canSwitch = canSwitchAdbWifi(context)
-        check(canSwitch || isAdbWifiOn(context)) { "Kapcsold be a vezeték nélküli hibakeresést, vagy párosíts újra" }
+        check(canSwitch || isAdbWifiOn(context)) { context.getString(R.string.adb_turn_on_debugging) }
         if (canSwitch) restartAdbWifi(context)
         val manager = Manager(context)
         try {
             connect(context, manager)
             shell(manager, grantLocation(context) + launchServerCommand(context))
-            EventLog.log("Szerver elindítva")
+            EventLog.log("Server launched")
         } finally {
             runCatching { manager.close() }
             if (canSwitch && !isAdbWifiOn(context)) setAdbWifi(context, true)
         }
     }
 
-    // Samsungon a bekapcsolt hibakeresés gyakran nem hirdeti magát, ezért ki-be kapcsoljuk.
+    // On Samsung, enabled debugging often does not advertise itself, so it is toggled off and on.
     private fun restartAdbWifi(context: Context) {
         if (isAdbWifiOn(context)) {
             setAdbWifi(context, false)
@@ -101,7 +102,7 @@ object AdbStarter {
         return "kill \$(pidof $name) 2>/dev/null; " +
             "CLASSPATH='$apk' setsid app_process /system/bin --nice-name=$name " +
             "${ShellServer::class.java.name} </dev/null >/data/local/tmp/aacast_server.log 2>&1 & " +
-            // Az adb a parancs végén leállítja a folyamatcsoportját, addigra a szervernek le kell válnia.
+            // adb kills its process group when the command ends; the server has to detach before that.
             "sleep 2"
     }
 
@@ -120,8 +121,8 @@ object AdbStarter {
 
     private fun connect(context: Context, manager: Manager) {
         val (host, port) = discover(context, AdbMdns.SERVICE_TYPE_TLS_CONNECT, DISCOVERY_MS)
-            ?: throw IllegalStateException("A vezeték nélküli hibakeresés nem érhető el (van Wi-Fi?)")
-        check(manager.connect(host, port)) { "Nem sikerült kapcsolódni a hibakereséshez" }
+            ?: throw IllegalStateException(context.getString(R.string.adb_debugging_unavailable))
+        check(manager.connect(host, port)) { context.getString(R.string.adb_connect_failed) }
     }
 
     private fun shell(manager: Manager, command: String) {

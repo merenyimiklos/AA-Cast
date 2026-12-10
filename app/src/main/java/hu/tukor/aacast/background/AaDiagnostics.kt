@@ -14,7 +14,7 @@ object AaDiagnostics {
     private const val FILE_NAME = "aa_diagnostics.txt"
     private const val MAX_BYTES = 400_000
     private const val OUR_PACKAGE = "hu.tukor.aacast"
-    private const val SERVER_NOT_RUNNING = "A szerver nem fut, az Android Auto naplója nem olvasható."
+    private const val SERVER_NOT_RUNNING = "The server is not running, so the Android Auto log cannot be read."
 
     fun file(context: Context) = File(context.filesDir, FILE_NAME)
 
@@ -22,7 +22,7 @@ object AaDiagnostics {
         val appContext = context.applicationContext
         thread {
             val report = ShellGate.client
-                ?.let { client -> runCatching { client.diagnostics() }.getOrElse { "Hiba: $it" } }
+                ?.let { client -> runCatching { client.diagnostics() }.getOrElse { "Error: $it" } }
                 ?: SERVER_NOT_RUNNING
             val combined = prepend(appContext, reason, report)
             logSummary(report)
@@ -45,10 +45,10 @@ object AaDiagnostics {
             .map { it.substringAfter("CAR.VALIDATOR").trim(' ', ':', '(').substringAfter("): ") }
             .toList()
         if (decisions.isEmpty()) {
-            EventLog.log("AA diagnosztika: nincs elutasítás az appjainkra")
+            EventLog.log("AA diagnostics: no rejection of our apps")
         } else {
-            decisions.takeLast(2).forEach { EventLog.log("AA diagnosztika: $it") }
+            decisions.takeLast(2).forEach { EventLog.log("AA diagnostics: $it") }
         }
-        if (report.contains("A szerver nem fut")) EventLog.log("AA diagnosztika: a szerver nem fut")
+        if (report == SERVER_NOT_RUNNING) EventLog.log("AA diagnostics: the server is not running")
     }
 }

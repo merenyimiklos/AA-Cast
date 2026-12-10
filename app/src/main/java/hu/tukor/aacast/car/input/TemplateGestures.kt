@@ -9,7 +9,7 @@ import hu.tukor.aacast.car.display.DisplayLink
 import hu.tukor.aacast.car.display.DisplayPoint
 import kotlin.math.sqrt
 
-// A sablonos felület nem ad valódi érintéseket, csak kész mozdulatokat: ezekből rakunk össze ujjmozgást.
+// The template surface gives no real touches, only finished gestures; finger movements are rebuilt from them.
 class TemplateGestures(private val link: DisplayLink, private val handler: Handler) {
 
     private class Pinch(
@@ -44,7 +44,7 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
 
     fun click(x: Float, y: Float) {
         val point = link.toDisplay(x, y) ?: return
-        EventLog.log("Koppintás (%d): %.0f, %.0f".format(point.slot, point.x, point.y))
+        EventLog.log("Tap (%d): %.0f, %.0f".format(point.slot, point.x, point.y))
         lastTap = point
         lastTapAt = SystemClock.uptimeMillis()
         link.send { touch(MotionEvent.ACTION_DOWN, point.x, point.y, point.slot) }
@@ -108,7 +108,7 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
         val slot = tap?.slot ?: link.focusSlot
         val bounds = link.displaySize(slot) ?: return null
         val start = if (tap != null) PointF(tap.x, tap.y) else PointF(bounds.exactCenterX(), bounds.exactCenterY())
-        if (tap != null) EventLog.log("Húzás a koppintás helyéről (%d): %.0f, %.0f".format(slot, start.x, start.y))
+        if (tap != null) EventLog.log("Drag from the tap position (%d): %.0f, %.0f".format(slot, start.x, start.y))
         link.send { touch(MotionEvent.ACTION_DOWN, start.x, start.y, slot) }
         dragSlot = slot
         dragPosition = start
@@ -144,7 +144,7 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
         val roomY = minOf(centerY, height - 1 - centerY)
         val minSpan = (dpi.takeIf { it > 0 } ?: DEFAULT_DPI) * MIN_SPAN_INCH
         val maxSpan = (2 * maxOf(roomX, roomY) * 0.95f).coerceAtLeast(minSpan * 2)
-        EventLog.log("Csippentés (%d): %.0f, %.0f".format(slot, centerX, centerY))
+        EventLog.log("Pinch (%d): %.0f, %.0f".format(slot, centerX, centerY))
         return putFingersDown(Pinch(slot, centerX, centerY, vertical = roomY > roomX, minSpan, maxSpan))
     }
 

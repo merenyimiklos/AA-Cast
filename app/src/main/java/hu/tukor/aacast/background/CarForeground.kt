@@ -27,8 +27,8 @@ object CarForeground {
         val intent = Intent(Intent.ACTION_VIEW).setComponent(ComponentName(context, SecondScreenCarAppService::class.java))
         runCatching {
             CarPendingIntent.getCarApp(context, REQUEST_CAR_APP, intent, PendingIntent.FLAG_UPDATE_CURRENT).send()
-            EventLog.log("Autós előtér: sablonos indítás elküldve")
-        }.onFailure { EventLog.log("Autós előtér (sablon) sikertelen: $it") }
+            EventLog.log("Car foreground: template launch sent")
+        }.onFailure { EventLog.log("Car foreground (template) failed: $it") }
     }
 
     private fun openActivity(context: Context) {
@@ -39,12 +39,12 @@ object CarForeground {
         runCatching {
             if (displayId != null) {
                 context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle())
-                EventLog.log("Autós előtér: CarActivity kijelző #$displayId")
+                EventLog.log("Car foreground: CarActivity on display #$displayId")
             } else {
                 context.startActivity(intent)
-                EventLog.log("Autós előtér: CarActivity (nincs külön autós kijelző)")
+                EventLog.log("Car foreground: CarActivity (no separate car display)")
             }
-        }.onFailure { EventLog.log("Autós előtér (activity) sikertelen: $it") }
+        }.onFailure { EventLog.log("Car foreground (activity) failed: $it") }
     }
 
     private fun carDisplayId(context: Context): Int? {
