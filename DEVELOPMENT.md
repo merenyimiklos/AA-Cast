@@ -23,7 +23,7 @@
 JAVA_HOME=/path/to/jdk17 ./gradlew assembleDebug
 ```
 
-Install with [KingInstaller](https://github.com/fcaronte/KingInstaller) (*Installed by: Play Store*). Android Auto allows the template path (stock launcher + dock) only if the installer is the Play Store **and** the install was initiated by the system package installer. In that case the app disables the parked `CarActivity` (`CarEntryMode`).
+Install as described in the README (KingInstaller, *Installed by: Play Store*). Technical background: Android Auto allows the template path (stock launcher + dock) only if the installer is the Play Store **and** the install was initiated by the system package installer. In that case the app disables the parked `CarActivity` (`CarEntryMode`).
 
 **Do not use `adb install`**, not even with `-i com.android.vending`: the initiator becomes `com.android.shell`, Android Auto rejects the template service (“Package DENIED; failed all other checks”) and the car falls back to the simplified `CarActivity`. The desktop head unit allows the template path regardless of the installer, so DHU tests do not reveal this.
 
