@@ -2,9 +2,11 @@ package hu.tukor.aacast.car.input
 
 import android.graphics.PointF
 import android.os.Handler
+import android.os.SystemClock
 import android.view.MotionEvent
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.car.display.DisplayLink
+import hu.tukor.aacast.car.display.DisplayPoint
 import kotlin.math.sqrt
 
 // A sablonos felület nem ad valódi érintéseket, csak kész mozdulatokat: ezekből rakunk össze ujjmozgást.
@@ -30,6 +32,9 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
 
     var dpi = 0
 
+    private var lastTap: DisplayPoint? = null
+    private var lastTapAt = 0L
+
     private var dragPosition: PointF? = null
     private var dragSlot = 0
     private val endDrag = Runnable { finishDrag() }
@@ -40,19 +45,17 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
     fun click(x: Float, y: Float) {
         val point = link.toDisplay(x, y) ?: return
         EventLog.log("Koppintás (%d): %.0f, %.0f".format(point.slot, point.x, point.y))
+        lastTap = point
+        lastTapAt = SystemClock.uptimeMillis()
         link.send { touch(MotionEvent.ACTION_DOWN, point.x, point.y, point.slot) }
         link.send { touch(MotionEvent.ACTION_UP, point.x, point.y, point.slot) }
     }
 
     fun scroll(distanceX: Float, distanceY: Float) {
         if (pinch != null) return
-        if (dragPosition == null) dragSlot = link.focusSlot
+        val position = dragPosition ?: startDrag() ?: return
         val slot = dragSlot
         val bounds = link.displaySize(slot) ?: return
-        val position = dragPosition ?: PointF(bounds.exactCenterX(), bounds.exactCenterY()).also {
-            link.send { touch(MotionEvent.ACTION_DOWN, it.x, it.y, slot) }
-            dragPosition = it
-        }
         position.set(
             (position.x - distanceX).coerceIn(0f, bounds.width() - 1f),
             (position.y - distanceY).coerceIn(0f, bounds.height() - 1f),
@@ -93,10 +96,29 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
     }
 
     fun cancel() {
+        lastTap = null
         handler.removeCallbacks(endDrag)
         dragPosition = null
         handler.removeCallbacks(endPinch)
         pinch = null
+    }
+
+    private fun startDrag(): PointF? {
+        val tap = takeRecentTap()
+        val slot = tap?.slot ?: link.focusSlot
+        val bounds = link.displaySize(slot) ?: return null
+        val start = if (tap != null) PointF(tap.x, tap.y) else PointF(bounds.exactCenterX(), bounds.exactCenterY())
+        if (tap != null) EventLog.log("Húzás a koppintás helyéről (%d): %.0f, %.0f".format(slot, start.x, start.y))
+        link.send { touch(MotionEvent.ACTION_DOWN, start.x, start.y, slot) }
+        dragSlot = slot
+        dragPosition = start
+        return start
+    }
+
+    private fun takeRecentTap(): DisplayPoint? {
+        val tap = lastTap ?: return null
+        lastTap = null
+        return tap.takeIf { SystemClock.uptimeMillis() - lastTapAt <= TAP_TO_DRAG_MS }
     }
 
     private fun finishDrag() {
@@ -151,6 +173,7 @@ class TemplateGestures(private val link: DisplayLink, private val handler: Handl
 
     private companion object {
         const val DRAG_IDLE_MS = 250L
+        const val TAP_TO_DRAG_MS = 2000L
         const val FLING_FACTOR = 0.1f
         const val PINCH_IDLE_MS = 300L
         const val EDGE_MARGIN = 0.2f

@@ -69,11 +69,11 @@ Az AA Cast egy saját, fejlesztői jogú szerverrel dolgozik, amit a telefon vez
 - Ha még nem fut videós app, vagy a Térkép már látszik, a Térkép után megkérdezi, mi legyen mellette (így cserélhető a jobb oldali app).
 - Egy videós app választása (akár a már futóé) ismét teljes képernyőt ad, a Térkép eltűnik. A már futó app ilyenkor nem indul újra.
 - A Térkép mindig teljes magasságú, a gombok csak a videó fölött vannak. A ⏪ ⏯ ⏩ (és ahol van: ←) gombok a videóra hatnak.
-- Az érintés oda megy, ahová koppintasz. A húzás abba az ablakba megy, amelyikbe utoljára koppintottál.
+- Az érintés oda megy, ahová koppintasz. A húzás abba az ablakba megy, amelyikbe utoljára koppintottál; ha 2 másodpercen belül koppintás után húzol, a húzás pontosan a koppintás helyéről indul.
 - **Két ujjas csippentéssel nagyíthatsz és kicsinyíthetsz** (pl. a Térképen), abban az ablakban, ahol a két ujjad között van.
 - Az Android Auto osztott nézetében (keskeny kártya) csak a videó látszik.
 - Két app rajzol egyszerre, ezért a telefon jobban melegszik. Melegedéskor (42 °C) a Térkép magától kikapcsol; lehűlés után visszajön.
-- **Tekerni a ⏪ ⏩ gombokkal lehet.** A YouTube csúszkája érintéssel nem húzható, és a dupla koppintás sem működik.
+- **Tekerés:** a ⏪ ⏩ gombokkal 10 másodpercet ugrik. A csúszkát „koppints, aztán húzd” módon lehet húzni: koppints a csúszka gombjára, és 2 másodpercen belül húzd oldalra. A dupla koppintás nem működik.
 
 ### Támogatott appok
 
@@ -114,7 +114,7 @@ Bármelyik telepített app az autóra tehető (**Appok az autón** a telefonos a
 - **Két autós változat, egy cél: a gyári AA alsó sáv.** A sablonos `CarAppService` adja a teljes gyári sávot (app launcher + dock). Az Android Auto ezt (TEMPLATE) csak akkor engedi az indítóba, ha a telepítő a Play Áruház *és* a telepítést a rendszer csomagtelepítője indította (pl. KingInstaller). Ilyenkor az app kikapcsolja a parked `CarActivity`-t, hogy az indító a sablonos utat adja. Sideload / sima `adb install` esetén a `CarActivity` marad (egyszerűsített sáv). A telefonos app mutatja, melyik út aktív. Csatlakozáskor a sablonos változat magától is elindulhat, ha az volt a legutóbbi navigációs app.
 
 - A **hosszú nyomás** nem működik, mert az Android Auto ilyen eseményt nem küld.
-- **Húzásnál** az Android Auto nem adja meg, hol kezdődött az érintés, ezért az app a kép közepéről indítja. Ezért nem húzható a YouTube csúszkája.
+- **Húzásnál** az Android Auto nem adja meg, hol kezdődött az érintés, ezért az app a kép közepéről indítja, vagy ha 2 másodpercen belül koppintottál, a koppintás helyéről. Ezért kell a csúszkát „koppints, aztán húzd” módon húzni.
 - **Csippentésnél** az Android Auto csak a nagyítás mértékét adja meg, az ujjak helyét nem. Az app ezért két ujjat tesz le a középpont körül, és a nagyítás végét egy rövid szünetből veszi észre. Ha az ujjak a kép széléhez érnek, egy mozdulaton belül is újrakezdi, így a nagyítás nem akad el.
 - A **dupla koppintást** az Android Auto túl lassan (700 ms+) továbbítja, a YouTube ezt két külön koppintásnak veszi.
 - A **gombok elrejtését** az Android Auto nem jelzi, az app saját 10 másodperces időzítővel követi.
