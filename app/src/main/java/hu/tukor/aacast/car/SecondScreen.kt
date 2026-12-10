@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.OnBackPressedCallback
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
@@ -47,7 +48,12 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
     }
 
     private var shownState: ShellGate.State? = null
-    private var pickerOpen = false
+    private var picker: SurfacePicker? = null
+    private val closePickerOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            picker?.close()
+        }
+    }
 
     private val surfaceCallback = object : SurfaceCallback {
         override fun onSurfaceAvailable(container: SurfaceContainer) {
@@ -75,26 +81,30 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
 
         override fun onClick(x: Float, y: Float) {
             showControls()
-            gestures.click(x, y)
+            val picker = picker
+            if (picker != null) picker.click(x, y) else gestures.click(x, y)
         }
 
         override fun onScroll(distanceX: Float, distanceY: Float) {
-            gestures.scroll(distanceX, distanceY)
+            val picker = picker
+            if (picker != null) picker.scroll(distanceY) else gestures.scroll(distanceX, distanceY)
             showControls()
         }
 
         override fun onFling(velocityX: Float, velocityY: Float) {
-            gestures.fling(velocityX, velocityY)
+            val picker = picker
+            if (picker != null) picker.fling(velocityY) else gestures.fling(velocityX, velocityY)
             showControls()
         }
 
         override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
             showControls()
-            gestures.scale(focusX, focusY, scaleFactor)
+            if (picker == null) gestures.scale(focusX, focusY, scaleFactor)
         }
     }
 
     init {
+        carContext.onBackPressedDispatcher.addCallback(this, closePickerOnBack)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 appManager().setSurfaceCallback(surfaceCallback)
@@ -120,7 +130,7 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
         shownState = state
         if (state != ShellGate.State.READY) return setupTemplate(state)
         if (controller.overheated) return overheatTemplate()
-        controller.openStartupLists(pickerOpen)
+        controller.openStartupLists(pickerOpen = picker != null)
         return if (link.appMoved) movedTemplate() else playerTemplate()
     }
 
@@ -203,20 +213,17 @@ class SecondScreen(carContext: CarContext) : Screen(carContext), CarController.U
     }
 
     private fun showPicker() {
-        if (pickerOpen) return
-        pickerOpen = true
-        val picker = AppPickerScreen(
-            carContext,
-            currentApp = link.currentApp?.takeIf { !link.mapEnabled },
-            onAddMap = { link.mapEnabled = true },
-            onPick = controller::pick,
-        )
-        picker.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onDestroy(owner: LifecycleOwner) {
-                pickerOpen = false
-            }
-        })
-        screenManager.push(picker)
+        if (picker != null) return
+        val opened = SurfacePicker(carContext, controller, onClosed = ::closePicker)
+        picker = opened
+        closePickerOnBack.isEnabled = true
+        link.showOverlay(opened.overlay)
+    }
+
+    private fun closePicker() {
+        picker = null
+        closePickerOnBack.isEnabled = false
+        link.hideOverlay()
     }
 
     private fun showControls() {

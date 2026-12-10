@@ -47,8 +47,8 @@ Az AA Cast egy saját, fejlesztői jogú szerverrel dolgozik, amit a telefon vez
 
 1. Indítsd el az **AA Cast** ikont.
 2. Az első alkalommal megjelenik a **„Mi fusson az autón?”** választó. Később választó nélkül az utoljára használt app indul (vagy a telefonról küldött videó, ha van ilyen).
-3. Az appválasztó (⌂) elején a legutóbb használt 3 app áll, a legutolsó után a **Térkép**, a DRM miatt fekete képet adók a végén. Vezetés közben az autó csak az első kb. 6 elemet mutatja, így a gyakran használtak mindig elérhetők.
-4. Hogy mi szerepeljen az appválasztóban, a telefonos AA Cast appban az **Appok az autón** gombbal választhatod ki: bármelyik telepített app bejelölhető. Alapból a lenti videós appok és a Térkép vannak bejelölve.
+3. Az appválasztó (⌂) görgethető lista, vezetés közben is az összes bejelölt app elérhető benne. Az első helyen a legutóbb használt app áll, utána a telefonon beállított sorrend következik.
+4. Hogy mi szerepeljen az appválasztóban, a telefonos AA Cast appban az **Appok az autón** gombbal választhatod ki: bármelyik telepített app bejelölhető, a bejelöltek pedig a ≡ jelnél fogva átrendezhetők. Alapból a lenti videós appok és a Térkép vannak bejelölve.
 
 | Gomb (jobb felül) | Funkció |
 |---|---|
@@ -205,18 +205,20 @@ app/src/main/java/hu/tukor/aacast/
     ├── CarActivity.kt                Fallback activity (egyszerűsített sáv)
     ├── CarController.kt              A két felület közös logikája: gombok, appválasztás, melegedés
     ├── CarApps.kt                    Ismert appok, appválasztó sorrendje
-    ├── AppPickerScreen.kt            „Mi fusson az autón?”
+    ├── AppPicker.kt                  „Mi fusson az autón?” lista (mindkét felületen)
+    ├── SurfacePicker.kt              Az appválasztó a sablonos felület képén
     ├── VideoListScreen.kt            Videólista a Samsung lejátszóhoz
     ├── display/
     │   ├── DisplayLink.kt            Autós felület ↔ második kijelzők: létrehozás, appindítás, küldött videó
     │   ├── Pane.kt, PaneLayout.kt    A két ablak (videó, Térkép) és elrendezésük
     │   ├── AppWatchdog.kt            Appfigyelés: telefonra került vagy leállt app
     │   ├── OutputRecovery.kt         Érvénytelen autós felület helyreállítása
-    │   └── SecondRenderer.kt         A második kijelzők képe az autóra (OpenGL)
+    │   ├── SurfaceOverlay.kt         Saját nézet (pl. appválasztó) a második kijelzők fölött
+    │   └── SecondRenderer.kt         A második kijelzők és a saját nézet képe az autóra (OpenGL)
     ├── input/
     │   ├── TemplateGestures.kt       Sablonos felület: koppintás, húzás, csippentés
     │   └── ActivityTouches.kt        Fallback activity: valódi (két ujjas) érintések
-    └── activity/
+    └── views/
         ├── CarViews.kt               Közös nézetelemek
-        └── ListOverlay.kt            Lista (appválasztó, videók) a fallback activityben
+        └── ListOverlay.kt            Görgethető lista (appválasztó, videók)
 ```

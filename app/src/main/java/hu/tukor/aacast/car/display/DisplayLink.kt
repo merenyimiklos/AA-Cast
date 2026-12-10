@@ -38,6 +38,7 @@ class DisplayLink(
     private var visible: Rect? = null
     private var areaTimedOut = false
 
+    private var overlay: SurfaceOverlay? = null
     private var renderer: SecondRenderer? = null
     private var rendererTarget: Surface? = null
     private var displayClient: ShellClient? = null
@@ -135,6 +136,19 @@ class DisplayLink(
 
     fun resetRecovery() = recovery.reset()
 
+    fun showOverlay(newOverlay: SurfaceOverlay) {
+        overlay?.release()
+        overlay = newOverlay
+        attach()
+    }
+
+    fun hideOverlay() {
+        val current = overlay ?: return
+        overlay = null
+        current.release()
+        renderer?.setArea(OVERLAY_LAYER, null, 0, 0)
+    }
+
     fun stop() {
         stopped = true
         panes.forEach(::resetPane)
@@ -153,6 +167,8 @@ class DisplayLink(
         CarEvents.onThermalOk.remove(thermalOkListener)
         watchdog.release()
         handler.removeCallbacksAndMessages(null)
+        overlay?.release()
+        overlay = null
         detachRenderer()
         send { release() }
         panes.forEach(::resetPane)
@@ -179,6 +195,7 @@ class DisplayLink(
         val videoComponent = currentApp?.takeIf { it != CarApps.SAMSUNG_VIDEO }?.let { CarApps.launcherComponent(pm, it) }
         show(client, renderer, video, layout.videoDisplay, layout.videoDrawn, videoComponent)
         show(client, renderer, map, layout.map, layout.map, mapComponent)
+        drawOverlay(renderer, frame)
         watchdog.schedule()
     }
 
@@ -254,6 +271,16 @@ class DisplayLink(
         }
     }
 
+    private fun drawOverlay(renderer: SecondRenderer, area: Rect) {
+        val overlay = overlay ?: return renderer.setArea(OVERLAY_LAYER, null, 0, 0)
+        renderer.setArea(OVERLAY_LAYER, area, area.width(), area.height())
+        try {
+            overlay.attach(renderer.inputSurface(OVERLAY_LAYER), area, dpi)
+        } catch (e: Exception) {
+            EventLog.log("Lista megjelenítési hiba: $e")
+        }
+    }
+
     private fun createDisplay(client: ShellClient, pane: Pane, input: Surface, width: Int, height: Int, component: String?) {
         pane.displayId = client.create(pane.slot, input, width, height, dpi)
         pane.size = Rect(0, 0, width, height)
@@ -280,7 +307,7 @@ class DisplayLink(
         if (rendererTarget !== surface) {
             detachRenderer()
             renderer = try {
-                SecondRenderer(surface, surfaceWidth, surfaceHeight, panes.size) { handler.post(::onOutputLost) }
+                SecondRenderer(surface, surfaceWidth, surfaceHeight, panes.size + 1) { handler.post(::onOutputLost) }
             } catch (e: IllegalStateException) {
                 EventLog.log("Képrajzoló hiba: ${e.cause ?: e}")
                 return null
@@ -292,6 +319,7 @@ class DisplayLink(
 
     private fun detachRenderer() {
         if (renderer != null) panes.filter { it.displayId != null }.forEach { pane -> send { setSurface(pane.slot, null) } }
+        overlay?.detach()
         renderer?.release()
         renderer = null
         rendererTarget = null
@@ -419,5 +447,6 @@ class DisplayLink(
 
     private companion object {
         const val AREA_WAIT_MS = 1500L
+        const val OVERLAY_LAYER = DisplaySlot.COUNT
     }
 }

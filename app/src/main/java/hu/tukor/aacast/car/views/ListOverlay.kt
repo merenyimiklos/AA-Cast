@@ -1,4 +1,4 @@
-package hu.tukor.aacast.car.activity
+package hu.tukor.aacast.car.views
 
 import android.content.Context
 import android.graphics.Color
@@ -9,12 +9,18 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import hu.tukor.aacast.car.activity.CarViews.Companion.PADDING_PX
+import hu.tukor.aacast.car.views.CarViews.Companion.PADDING_PX
 
-class ListOverlay(private val context: Context, private val views: CarViews, backButton: (onClick: () -> Unit) -> ImageButton) {
+class ListOverlay(
+    val context: Context,
+    private val views: CarViews,
+    backButton: (onClick: () -> Unit) -> ImageButton,
+    private val onClose: () -> Unit = {},
+) {
 
     private val title = views.text(26f)
     private val items = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val scroller = ScrollView(context).apply { addView(items) }
 
     val view: LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -26,7 +32,7 @@ class ListOverlay(private val context: Context, private val views: CarViews, bac
             addView(backButton { close() })
             addView(title)
         })
-        addView(ScrollView(context).apply { addView(items) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        addView(scroller, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     }
 
     var isOpen = false
@@ -36,13 +42,20 @@ class ListOverlay(private val context: Context, private val views: CarViews, bac
         isOpen = true
         title.text = titleText
         items.removeAllViews()
+        scroller.scrollTo(0, 0)
         view.visibility = View.VISIBLE
     }
 
     fun close() {
+        if (!isOpen) return
         isOpen = false
         view.visibility = View.GONE
+        onClose()
     }
+
+    fun scrollBy(distanceY: Float) = scroller.scrollBy(0, distanceY.toInt())
+
+    fun fling(velocityY: Float) = scroller.fling(-velocityY.toInt())
 
     fun addText(text: String) {
         items.addView(views.text(20f, text))

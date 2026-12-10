@@ -21,9 +21,9 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.R
-import hu.tukor.aacast.car.activity.CarViews
-import hu.tukor.aacast.car.activity.CarViews.Companion.PADDING_PX
-import hu.tukor.aacast.car.activity.ListOverlay
+import hu.tukor.aacast.car.views.CarViews
+import hu.tukor.aacast.car.views.CarViews.Companion.PADDING_PX
+import hu.tukor.aacast.car.views.ListOverlay
 import hu.tukor.aacast.car.input.ActivityTouches
 import hu.tukor.aacast.connection.ShellGate
 import hu.tukor.aacast.media.VideoStore
@@ -131,7 +131,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
         movedBar.visibility = if (message != null) View.VISIBLE else View.GONE
     }
 
-    override fun openPicker() = showPicker(besideMap = false)
+    override fun openPicker() = list.showAppPicker(controller)
 
     override fun openVideoList() {
         list.open("Videók")
@@ -164,7 +164,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
             addView(button(R.drawable.ic_home) { controller.home() })
         }
         buildPanel()
-        list = ListOverlay(this, views) { onClick -> button(R.drawable.ic_back, onClick) }
+        list = ListOverlay(this, views, backButton = { onClick -> button(R.drawable.ic_back, onClick) })
         messageView = views.text(20f).apply {
             setBackgroundColor(Color.argb(200, 40, 40, 40))
             setPadding(PADDING_PX, PADDING_PX / 2, PADDING_PX, PADDING_PX / 2)
@@ -240,24 +240,6 @@ class CarActivity : ComponentActivity(), CarController.Ui {
         panelText.text = text
         panelActions.removeAllViews()
         panel.visibility = View.VISIBLE
-    }
-
-    private fun showPicker(besideMap: Boolean) {
-        list.open(if (besideMap) "Mi legyen a Térkép mellett?" else "Mi fusson az autón?")
-        for (pkg in CarApps.pickerOrder(this, withMap = !besideMap)) {
-            val info = CarApps.info(packageManager, pkg) ?: continue
-            val icon = ImageView(this).apply { setImageDrawable(packageManager.getApplicationIcon(info)) }
-            if (pkg == CarApps.MAPS) {
-                list.addRow("Térkép", null, icon) {
-                    if (controller.addMapBesideCurrentApp()) list.close() else showPicker(besideMap = true)
-                }
-            } else {
-                list.addRow(packageManager.getApplicationLabel(info), CarApps.drmNote(pkg), icon) {
-                    list.close()
-                    controller.pick(pkg, besideMap)
-                }
-            }
-        }
     }
 
     private fun addVideoRow(video: VideoStore.Video) {

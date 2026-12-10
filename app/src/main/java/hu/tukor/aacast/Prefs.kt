@@ -10,6 +10,7 @@ object Prefs {
     private const val KEY_LAST_APP = "last_app"
     private const val KEY_RECENT_APPS = "recent_apps"
     private const val KEY_CAR_APPS = "car_apps"
+    private const val KEY_CAR_APP_ORDER = "car_app_order"
     private const val KEY_MAP = "map_enabled"
     private const val KEY_SHARED = "shared_video"
     private const val KEY_SHARED_AT = "shared_video_at"
@@ -37,6 +38,12 @@ object Prefs {
 
     fun setCarApps(context: Context, packages: Set<String>) =
         prefs(context).edit { putStringSet(KEY_CAR_APPS, packages.toSet()) }
+
+    fun carAppOrder(context: Context): List<String> =
+        prefs(context).getString(KEY_CAR_APP_ORDER, null)?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
+
+    fun setCarAppOrder(context: Context, packages: List<String>) =
+        prefs(context).edit { putString(KEY_CAR_APP_ORDER, packages.joinToString(",")) }
 
     fun sharedVideo(context: Context): Pair<String, Long>? {
         val prefs = prefs(context)

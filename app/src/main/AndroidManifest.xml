@@ -58,7 +58,8 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.AACast.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -116,7 +117,8 @@
         <activity
             android:name=".CarAppsActivity"
             android:exported="false"
-            android:label="Appok az autón" />
+            android:label="Appok az autón"
+            android:theme="@style/Theme.AACast.NoTitleBar" />
 
         <activity
             android:name=".LogActivity"

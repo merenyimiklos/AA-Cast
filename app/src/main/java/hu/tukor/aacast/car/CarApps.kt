@@ -36,17 +36,25 @@ object CarApps {
 
     fun selected(context: Context): Set<String> = Prefs.carApps(context) ?: DEFAULT_SELECTION
 
+    fun selectedInOrder(context: Context): List<String> {
+        val selected = selected(context)
+        val saved = Prefs.carAppOrder(context).filter { it in selected }
+        return saved + defaultOrder(context.packageManager, selected).filter { it !in saved }
+    }
+
     fun pickerOrder(context: Context, withMap: Boolean): List<String> {
         val pm = context.packageManager
-        val selected = selected(context)
+        val ordered = selectedInOrder(context).filter { (withMap || it != MAPS) && info(pm, it) != null }
+        val lastUsed = Prefs.recentApps(context).firstOrNull { it in ordered && it != MAPS }
+        return listOfNotNull(lastUsed) + ordered.filter { it != lastUsed }
+    }
+
+    private fun defaultOrder(pm: PackageManager, selected: Set<String>): List<String> {
         val apps = selected - MAPS
         val known = VIDEO_APPS.filter { it in apps }
         val others = (apps - VIDEO_APPS.toSet()).sortedBy { label(pm, it).lowercase() }
-        val recent = Prefs.recentApps(context).filter { it in apps }
-        val rest = (known + others).filter { it !in recent }.sortedBy { it in DRM_PROTECTED }
-        val ordered = (recent + rest).filter { info(pm, it) != null }
-        val showMap = withMap && MAPS in selected && info(pm, MAPS) != null
-        return if (showMap) ordered.take(1) + MAPS + ordered.drop(1) else ordered
+        val ordered = (known + others).sortedBy { it in DRM_PROTECTED }
+        return if (MAPS in selected) ordered.take(1) + MAPS + ordered.drop(1) else ordered
     }
 
     fun info(pm: PackageManager, pkg: String): ApplicationInfo? = try {

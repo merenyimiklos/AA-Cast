@@ -1,4 +1,4 @@
-package hu.tukor.aacast.car.activity
+package hu.tukor.aacast.car.views
 
 import android.content.Context
 import android.graphics.Color
