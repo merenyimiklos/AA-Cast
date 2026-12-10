@@ -157,39 +157,66 @@ A `-i` önmagában újabb Android Autón gyakran nem elég a sablonos indítóho
 
 ```
 app/src/main/java/hu/tukor/aacast/
-├── MainActivity.kt          Telefonos képernyő: párosítás, engedélyek
-├── ShellGate.kt             A szerver állapota, kapcsolata és automatikus indítása
-├── AdbStarter.kt            Beépített ADB-kliens: párosítás, a szerver indítása a vezeték nélküli hibakeresésen át
-├── ShellServer.kt           A fejlesztői jogú szerver belépési pontja (app_process), átadja a ShellService-t
-├── ShellBinderProvider.kt   Ezen át kapja meg az app a szervert (csak a shell hívhatja)
+├── App.kt, Prefs.kt, EventLog.kt, Listeners.kt   Indulás, beállítások, napló, eseményfigyelők
+├── MainActivity.kt          Telefonos képernyő: párosítás, engedélyek, Wi-Fi lista
+├── CarAppsActivity.kt       „Appok az autón”: mi jelenjen meg az autós appválasztóban
+├── ShareActivity.kt         „Lejátszás az autón” a megosztási menüben
+├── LogActivity.kt           Napló és Android Auto diagnosztika
 ├── PairingReceiver.kt       Párosító kód beírása értesítésből
 ├── KeepAliveService.kt      „Készenlét” értesítés: életben tartja a folyamatot az autós induláshoz
 ├── BootReceiver.kt          Indulás a telefon újraindítása után
-├── WifiNetworks.kt          Engedélyezett Wi-Fi hálózatok
-├── ShellService.kt          Shell-jogú folyamat: második képernyők (videó, Térkép), appindítás, érintés, telefonpanel,
-│                            feladatok lekérdezése és áthelyezése (parkolás, appfigyelés, visszahozás)
-├── ShellClient.kt           A ShellService hívása az appból
-├── SecondRenderer.kt        A második képernyők képe az autó kijelzőjére (OpenGL, rétegenként a saját helyére)
-├── PhoneScreenKeeper.kt     Lezárt telefon: rendszer ébren, panel sötét; lezáráskor jelez (app visszahozása)
-├── CarSessionWatcher.kt     Autó kapcsolat: szerver indítása, melegedésfigyelő, leállítás, értesítés
-├── CarForeground.kt         Csatlakozáskor az AA Cast előtérbe az autó kijelzőjén
-├── CarEntryMode.kt          Play-telepítésnél sablonos indító (gyári sáv), különben CarActivity fallback
-├── ThermalGuard.kt          Melegedésfigyelő
-├── CarEvents.kt             Üzenetek az autós képernyőnek (melegedés, lezárás, telefonról küldött videó)
-├── ShareActivity.kt         „Lejátszás az autón” a megosztási menüben; a várakozó küldés (SharedVideo)
-├── CarAppsActivity.kt       „Appok az autón”: mi jelenjen meg az autós appválasztóban
-├── VideoStore.kt            A telefonon tárolt videók (médiatár)
-├── AaDiagnostics.kt         Android Auto hibakeresés a Naplóba
-├── Prefs.kt                 Autóra választott és legutóbbi appok, Térkép be/ki, várakozó küldött videó
-├── EventLog.kt / LogActivity.kt   Napló
-├── App.kt                   Indulás
-└── car/
-    ├── SecondScreenCarAppService.kt  Sablonos belépés: gyári AA alsó sáv (Play-telepítésnél az indítóban)
-    ├── DisplayLink.kt                Közös rész: két ablak (videó, Térkép), képrajzoló, appindítás, érintés,
-    │                                 helyreállítás, appfigyelés (visszahozás, újraindítás), küldött videó indítása
-    ├── CarSessionActions.kt          Közös gombok és appválasztás a két autós felületnek
+├── ShellBinderProvider.kt   Ezen át kapja meg az app a szervert (csak a shell hívhatja)
+│
+├── shell/                   A fejlesztői jogú szerver (app_process), külön folyamatban fut
+│   ├── ShellServer.kt           Belépési pont: átadja a szolgáltatást az appnak
+│   ├── ShellService.kt          A hívások szétosztása (Binder)
+│   ├── ShellProtocol.kt         Híváskódok, kijelzőhelyek (videó, Térkép), feladatcsoport
+│   ├── VirtualDisplays.kt       A második kijelzők
+│   ├── ActivityStarter.kt       Appindítás a második kijelzőn
+│   ├── TaskMover.kt             Feladatok lekérdezése, áthelyezése, parkolás lecsatlakozáskor
+│   ├── InputInjector.kt         Érintés, két ujj, gombnyomás
+│   ├── PhonePower.kt            Telefonpanel be/ki, ébren tartás, az elalvás oka
+│   ├── SystemDiagnostics.kt     Android Auto napló és telepítési adatok
+│   └── SystemAccess.kt          Parancsfuttatás, rendszerszolgáltatások
+│
+├── connection/              Az app kapcsolata a szerverrel
+│   ├── ShellGate.kt             A szerver állapota és automatikus indítása
+│   ├── ShellClient.kt           A szerver hívása
+│   ├── AdbStarter.kt            Beépített ADB-kliens: párosítás, szerverindítás
+│   └── WifiNetworks.kt          Engedélyezett Wi-Fi hálózatok
+│
+├── background/              Háttérfolyamatok az autós kapcsolat alatt
+│   ├── CarConnectionWatcher.kt  Csatlakozás / lecsatlakozás kezelése
+│   ├── PhoneScreenKeeper.kt     Lezárt telefon: rendszer ébren, panel sötét
+│   ├── ThermalGuard.kt          Melegedésfigyelő
+│   ├── CarEvents.kt             Események az autós képernyőnek
+│   ├── CarForeground.kt         Csatlakozáskor az AA Cast előtérbe
+│   ├── CarEntryMode.kt          Sablonos indító vagy CarActivity fallback
+│   ├── AaDiagnostics.kt         Android Auto diagnosztika mentése
+│   └── Notifications.kt         Értesítési csatornák
+│
+├── media/
+│   ├── VideoStore.kt            A telefonon tárolt videók
+│   └── SharedVideo.kt           A telefonról küldött, várakozó videó
+│
+└── car/                     Az autó kijelzője
+    ├── SecondScreenCarAppService.kt  Sablonos belépés (gyári AA sáv)
     ├── SecondScreen.kt               Autós képernyő (sablonos)
-    ├── CarActivity.kt                Fallback parked activity: sideloadnál az indítóban, egyszerűsített sáv
-    ├── AppPickerScreen.kt            „Mi fusson az autón?” (legutóbbiak elöl), Térkép a videó mellé
-    └── VideoListScreen.kt            Videólista a Samsung lejátszóhoz
+    ├── CarActivity.kt                Fallback activity (egyszerűsített sáv)
+    ├── CarController.kt              A két felület közös logikája: gombok, appválasztás, melegedés
+    ├── CarApps.kt                    Ismert appok, appválasztó sorrendje
+    ├── AppPickerScreen.kt            „Mi fusson az autón?”
+    ├── VideoListScreen.kt            Videólista a Samsung lejátszóhoz
+    ├── display/
+    │   ├── DisplayLink.kt            Autós felület ↔ második kijelzők: létrehozás, appindítás, küldött videó
+    │   ├── Pane.kt, PaneLayout.kt    A két ablak (videó, Térkép) és elrendezésük
+    │   ├── AppWatchdog.kt            Appfigyelés: telefonra került vagy leállt app
+    │   ├── OutputRecovery.kt         Érvénytelen autós felület helyreállítása
+    │   └── SecondRenderer.kt         A második kijelzők képe az autóra (OpenGL)
+    ├── input/
+    │   ├── TemplateGestures.kt       Sablonos felület: koppintás, húzás, csippentés
+    │   └── ActivityTouches.kt        Fallback activity: valódi (két ujjas) érintések
+    └── activity/
+        ├── CarViews.kt               Közös nézetelemek
+        └── ListOverlay.kt            Lista (appválasztó, videók) a fallback activityben
 ```

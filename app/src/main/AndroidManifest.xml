@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Navigációs kategória: ez adja a teljes rajzolható felületet (Surface) az autó kijelzőjén. -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
@@ -13,23 +12,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Beépített ADB-kliens a vezeték nélküli hibakereséshez (a jogosult szerver indítása). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- A Wi-Fi nevéhez (engedélyezett hálózatok); a szerver indításakor adjuk meg (pm grant). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- A párosításkor adjuk meg (pm grant): ezzel kapcsolja be az app magától a hibakeresést. -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- Az autóra választható appok: minden indítható app („Appok az autón”), és név szerint az alapból
-         felkínáltak (pl. a Samsung Videólejátszónak nem mindig van ikonja az indítóban). Android 11-től
-         csak az így megnevezettek láthatók. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -76,12 +69,7 @@
             android:name="distractionOptimized"
             android:value="true" />
 
-        <!-- Fallback autós képernyő (CAR_LAUNCHER / parked). A sablonos SecondScreenCarAppService adja
-             a gyári AA alsó sávot, de TEMPLATE típusként csak Play-telepítőnél jelenik meg az indítóban;
-             ilyenkor a CarEntryMode ezt az activityt kikapcsolja. Sideloadnál ez marad, egyszerűsített
-             sávval. Csak bizonyos appCategory mellett ("Not allowed native app -1"), ezért game;
-             a maps kategóriával meg sem jelenik, a video kategóriájúakat menet közben letiltja.
-             NAVIGATION / APP_MAPS nincs rajta: azok a CarAppService-é, hogy ne versengjen a sablonnal. -->
+        <!-- Az Android Auto csak „game” kategóriájú appnál engedi a saját autós activityt, menet közben is. -->
         <activity
             android:name=".car.CarActivity"
             android:exported="true"
@@ -106,7 +94,6 @@
                 android:value="true" />
         </activity>
 
-        <!-- „Lejátszás az autón” a megosztási menüben: YouTube-link vagy videófájl az autóra. -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
@@ -145,19 +132,16 @@
             </intent-filter>
         </service>
 
-        <!-- A jogosult szerver (ShellServer) ezen keresztül adja át a kapcsolatot; csak a shell hívhatja. -->
         <provider
             android:name=".ShellBinderProvider"
             android:authorities="${applicationId}.shell"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
 
-        <!-- A párosító kód beírása értesítésből. -->
         <receiver
             android:name=".PairingReceiver"
             android:exported="false" />
 
-        <!-- Folyamat életben tartása: autócsatlakozáskor magától induljon a szerver. -->
         <service
             android:name=".KeepAliveService"
             android:exported="false"
@@ -170,8 +154,6 @@
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
-            <!-- Csak az első feloldás után: előtte a beállítások és a párosítás kulcsai nem olvashatók,
-                 az app összeomlana (és autózni úgysem lehet feloldás nélkül). -->
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>

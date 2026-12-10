@@ -12,52 +12,27 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import hu.tukor.aacast.background.AaDiagnostics
 
-/**
- * A hibakereső napló megjelenítése, másolása és törlése. [EXTRA_DIAGNOSTICS] esetén az Android Auto
- * diagnosztikai fájlját mutatja (legfrissebb mentés felül).
- */
 class LogActivity : ComponentActivity() {
 
-    private val diagnostics by lazy { intent.getBooleanExtra(EXTRA_DIAGNOSTICS, false) }
-
-    private fun content(): String =
-        if (diagnostics) AaDiagnostics.file(this).takeIf { it.exists() }?.readText().orEmpty() else EventLog.text()
-
+    private val showsDiagnostics by lazy { intent.getBooleanExtra(EXTRA_DIAGNOSTICS, false) }
     private lateinit var logText: TextView
     private lateinit var scroll: ScrollView
     private val logListener: () -> Unit = { runOnUiThread { refresh() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val copy = Button(this).apply {
-            text = "Másolás"
-            setOnClickListener {
-                getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("AA Cast napló", content()))
-                Toast.makeText(this@LogActivity, "Napló a vágólapra másolva", Toast.LENGTH_SHORT).show()
-            }
-        }
-        val clear = Button(this).apply {
-            text = "Törlés"
-            setOnClickListener {
-                if (diagnostics) AaDiagnostics.file(this@LogActivity).delete() else EventLog.clear()
-                refresh()
-            }
-        }
-        val buttons = LinearLayout(this).apply {
-            addView(copy)
-            addView(clear)
-        }
-
         logText = TextView(this).apply {
             typeface = Typeface.MONOSPACE
             textSize = 11f
             setTextIsSelectable(true)
         }
         scroll = ScrollView(this).apply { addView(logText) }
-
+        val buttons = LinearLayout(this).apply {
+            addView(button("Másolás") { copyToClipboard() })
+            addView(button("Törlés") { clear() })
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
@@ -69,22 +44,42 @@ class LogActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        EventLog.addListener(logListener)
+        EventLog.onChanged.add(logListener)
         refresh()
     }
 
     override fun onStop() {
-        EventLog.removeListener(logListener)
+        EventLog.onChanged.remove(logListener)
         super.onStop()
     }
 
-    companion object {
-        const val EXTRA_DIAGNOSTICS = "diagnostics"
+    private fun content(): String = if (showsDiagnostics) {
+        AaDiagnostics.file(this).takeIf { it.exists() }?.readText().orEmpty()
+    } else {
+        EventLog.text()
     }
 
     private fun refresh() {
         logText.text = content().ifEmpty { "A napló üres." }
-        // A diagnosztikában a legfrissebb mentés van felül, a Naplóban alul.
-        if (!diagnostics) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        if (!showsDiagnostics) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+    }
+
+    private fun copyToClipboard() {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AA Cast napló", content()))
+        Toast.makeText(this, "Napló a vágólapra másolva", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun clear() {
+        if (showsDiagnostics) AaDiagnostics.file(this).delete() else EventLog.clear()
+        refresh()
+    }
+
+    private fun button(title: String, onClick: () -> Unit) = Button(this).apply {
+        text = title
+        setOnClickListener { onClick() }
+    }
+
+    companion object {
+        const val EXTRA_DIAGNOSTICS = "diagnostics"
     }
 }

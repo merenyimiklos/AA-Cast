@@ -5,11 +5,8 @@ import android.content.ContentValues
 import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
+import hu.tukor.aacast.connection.ShellGate
 
-/**
- * Ezen keresztül adja át a [ShellServer] a jogosult szolgáltatást az appnak. Csak a shell
- * felhasználótól (a szervertől) fogad el hívást.
- */
 class ShellBinderProvider : ContentProvider() {
 
     override fun onCreate() = true
