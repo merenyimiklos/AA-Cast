@@ -4,7 +4,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- lejátszás / szünet (egy gomb) -->
+    <!-- play / pause (one button) -->
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M3,5v14l8,-7L3,5zM14,5h3v14h-3V5zM19,5h3v14h-3V5z" />

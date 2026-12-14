@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- kijelző felül, lejátszás jellel -->
+    <!-- screen on top, with a play sign -->
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M36,27h36a4,4 0,0 1,4 4v17a4,4 0,0 1,-4 4h-36a4,4 0,0 1,-4 -4v-17a4,4 0,0 1,4 -4z" />
@@ -14,7 +14,7 @@
     <path
         android:fillColor="#FF4DD0E1"
         android:pathData="M50,34.5l9,5l-9,5z" />
-    <!-- autó oldalnézetből: karosszéria kerékívekkel -->
+    <!-- car in side view: body with wheel arches -->
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M26,74V69.5Q26,65.5 30,65L38.5,64C41.5,59.8 44.5,58 49.5,58H61.5C65.5,58 68.5,60 72.5,64L80,65.3Q84,66 84,70.5V74H78.5A7.5,7.5 0,0 0,63.5 74H44.5A7.5,7.5 0,0 0,29.5 74Z" />
@@ -22,7 +22,7 @@
     <path
         android:fillColor="#FF102A6B"
         android:pathData="M41.2,63.6C43.6,60.6 46,59.8 49.5,59.8H55V63.6ZM57,59.8H61.3C64.3,59.8 66.6,61.2 69.6,63.6H57Z" />
-    <!-- fényszóró és hátsó lámpa -->
+    <!-- headlight and tail light -->
     <path
         android:fillColor="#FF4DD0E1"
         android:pathData="M79.5,67.2h3.2a1,1 0,0 1,1 1v0.6h-4.2z" />

@@ -10,7 +10,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // libadb-android és sun-security-android
+        // libadb-android and sun-security-android
         maven("https://jitpack.io")
     }
 }
