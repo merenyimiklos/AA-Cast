@@ -1,4 +1,4 @@
-package hu.tukor.aacast
+package hu.tukor.aacast.car.display
 
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
@@ -12,15 +12,12 @@ import android.opengl.GLES20
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
+import hu.tukor.aacast.EventLog
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.CountDownLatch
 
-/**
- * A második kijelzők képét az autó Surface-ére rajzolja. Minden második kijelző (videó, Térkép) egy
- * saját rétegbe ([inputSurface]) rajzol, mi pedig OpenGL-lel a réteg helyére tesszük.
- */
 class SecondRenderer(
     private val output: Surface,
     private val outWidth: Int,
@@ -34,12 +31,10 @@ class SecondRenderer(
         lateinit var surfaceTexture: SurfaceTexture
         lateinit var surface: Surface
         val texMatrix = FloatArray(16)
-
-        // A réteg helye az autó kijelzőjén; null, ha most nem látszik.
         var area: Rect? = null
     }
 
-    private val thread = HandlerThread("AA Cast GL").apply { start() }
+    private val thread = HandlerThread("AACast-GL").apply { start() }
     private val handler = Handler(thread.looper)
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
@@ -50,7 +45,6 @@ class SecondRenderer(
     private var released = false
     private var swapErrorLogged = false
 
-    /** Átment-e már legalább egy képkocka az autóra. */
     @Volatile
     var framesDelivered = false
         private set
@@ -59,18 +53,13 @@ class SecondRenderer(
         runOnGlThread { setup() }
     }
 
-    /** Ebbe a Surface-be rajzol a [layer]-edik második kijelző. */
     fun inputSurface(layer: Int): Surface = layers[layer].surface
 
-    /**
-     * A réteg helye az autó kijelzőjén (null: nem látszik), és a bemeneti kép (a második kijelző)
-     * mérete. Ha a kettő eltér, a kép nyújtva kerül a helyére; a hívó arányosan illeszti.
-     */
-    fun setArea(layer: Int, value: Rect?, inputWidth: Int, inputHeight: Int) = runOnGlThread {
+    fun setArea(layer: Int, area: Rect?, inputWidth: Int, inputHeight: Int) = runOnGlThread {
         if (released) return@runOnGlThread
-        val l = layers[layer]
-        l.area = value?.let(::Rect)
-        if (value != null) l.surfaceTexture.setDefaultBufferSize(inputWidth, inputHeight)
+        val target = layers[layer]
+        target.area = area?.let(::Rect)
+        if (area != null) target.surfaceTexture.setDefaultBufferSize(inputWidth, inputHeight)
         draw(updated = null)
     }
 
@@ -92,10 +81,22 @@ class SecondRenderer(
     }
 
     private fun setup() {
+        val config = setupEgl()
+        eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, output, intArrayOf(EGL14.EGL_NONE), 0)
+        check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent" }
+        // Non-blocking: if Android Auto is not taking frames right now, the frame is dropped instead of waiting.
+        EGL14.eglSwapInterval(eglDisplay, 0)
+        program = buildProgram()
+        val textures = IntArray(layers.size)
+        GLES20.glGenTextures(layers.size, textures, 0)
+        layers.forEachIndexed { i, layer -> setupLayer(layer, textures[i]) }
+    }
+
+    private fun setupEgl(): EGLConfig? {
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         val version = IntArray(2)
         check(EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) { "eglInitialize" }
-        val attribs = intArrayOf(
+        val attributes = intArrayOf(
             EGL14.EGL_RED_SIZE, 8,
             EGL14.EGL_GREEN_SIZE, 8,
             EGL14.EGL_BLUE_SIZE, 8,
@@ -104,39 +105,30 @@ class SecondRenderer(
         )
         val configs = arrayOfNulls<EGLConfig>(1)
         val count = IntArray(1)
-        check(EGL14.eglChooseConfig(eglDisplay, attribs, 0, configs, 0, 1, count, 0) && count[0] > 0) {
+        check(EGL14.eglChooseConfig(eglDisplay, attributes, 0, configs, 0, 1, count, 0) && count[0] > 0) {
             "eglChooseConfig"
         }
         val config = configs[0]
         eglContext = EGL14.eglCreateContext(
-            eglDisplay, config, EGL14.EGL_NO_CONTEXT,
-            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
+            eglDisplay, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
         )
-        eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, output, intArrayOf(EGL14.EGL_NONE), 0)
-        check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent" }
-        // Nem blokkoló mód: ha az Android Auto épp nem veszi át a képet, a képkocka eldobódik,
-        // ahelyett hogy a rajzolás (és vele a telefon képernyőkezelője) várakozna.
-        EGL14.eglSwapInterval(eglDisplay, 0)
-
-        program = buildProgram()
-        val textures = IntArray(layers.size)
-        GLES20.glGenTextures(layers.size, textures, 0)
-        layers.forEachIndexed { i, layer ->
-            layer.textureId = textures[i]
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, layer.textureId)
-            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
-            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
-            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-            GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
-            layer.surfaceTexture = SurfaceTexture(layer.textureId).apply {
-                setDefaultBufferSize(outWidth, outHeight)
-                setOnFrameAvailableListener({ draw(updated = layer) }, handler)
-            }
-            layer.surface = Surface(layer.surfaceTexture)
-        }
+        return config
     }
 
-    /** Újrarajzolja az összes látható réteget; az [updated] réteg új képkockát kapott. */
+    private fun setupLayer(layer: Layer, textureId: Int) {
+        layer.textureId = textureId
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        layer.surfaceTexture = SurfaceTexture(textureId).apply {
+            setDefaultBufferSize(outWidth, outHeight)
+            setOnFrameAvailableListener({ draw(updated = layer) }, handler)
+        }
+        layer.surface = Surface(layer.surfaceTexture)
+    }
+
     private fun draw(updated: Layer?) {
         if (released) return
         if (updated != null) {
@@ -148,31 +140,38 @@ class SecondRenderer(
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        val pos = GLES20.glGetAttribLocation(program, "aPosition")
-        val tex = GLES20.glGetAttribLocation(program, "aTexCoord")
-        GLES20.glEnableVertexAttribArray(pos)
-        GLES20.glVertexAttribPointer(pos, 2, GLES20.GL_FLOAT, false, 0, QUAD_POS)
-        GLES20.glEnableVertexAttribArray(tex)
-        GLES20.glVertexAttribPointer(tex, 2, GLES20.GL_FLOAT, false, 0, QUAD_TEX)
-        for (layer in layers) {
-            val area = layer.area ?: continue
-            // Az OpenGL origója bal alul van, a Rect-é bal felül.
-            GLES20.glViewport(area.left, outHeight - area.bottom, area.width(), area.height())
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, layer.textureId)
-            GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uTexMatrix"), 1, false, layer.texMatrix, 0)
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-        }
+        bindQuad()
+        layers.forEach(::drawLayer)
+        swap()
+    }
 
+    private fun bindQuad() {
+        val position = GLES20.glGetAttribLocation(program, "aPosition")
+        val texCoord = GLES20.glGetAttribLocation(program, "aTexCoord")
+        GLES20.glEnableVertexAttribArray(position)
+        GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, QUAD_POSITIONS)
+        GLES20.glEnableVertexAttribArray(texCoord)
+        GLES20.glVertexAttribPointer(texCoord, 2, GLES20.GL_FLOAT, false, 0, QUAD_TEX_COORDS)
+    }
+
+    private fun drawLayer(layer: Layer) {
+        val area = layer.area ?: return
+        GLES20.glViewport(area.left, outHeight - area.bottom, area.width(), area.height())
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, layer.textureId)
+        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uTexMatrix"), 1, false, layer.texMatrix, 0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+
+    private fun swap() {
         if (EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
             framesDelivered = true
-        } else {
-            val error = EGL14.eglGetError()
-            if (!swapErrorLogged) {
-                swapErrorLogged = true
-                EventLog.log("Képküldés az autóra sikertelen (EGL hiba 0x${Integer.toHexString(error)})")
-                if (error == EGL14.EGL_BAD_SURFACE || error == EGL14.EGL_BAD_NATIVE_WINDOW) onOutputLost()
-            }
+            return
         }
+        val error = EGL14.eglGetError()
+        if (swapErrorLogged) return
+        swapErrorLogged = true
+        EventLog.log("Sending the picture to the car failed (EGL error 0x${Integer.toHexString(error)})")
+        if (error == EGL14.EGL_BAD_SURFACE || error == EGL14.EGL_BAD_NATIVE_WINDOW) onOutputLost()
     }
 
     private fun buildProgram(): Int {
@@ -200,12 +199,12 @@ class SecondRenderer(
             }
         }
         done.await()
-        error?.let { throw IllegalStateException("OpenGL hiba", it) }
+        error?.let { throw IllegalStateException("OpenGL error", it) }
     }
 
     private companion object {
-        val QUAD_POS: FloatBuffer = floatBuffer(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
-        val QUAD_TEX: FloatBuffer = floatBuffer(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
+        val QUAD_POSITIONS: FloatBuffer = floatBuffer(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
+        val QUAD_TEX_COORDS: FloatBuffer = floatBuffer(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
 
         val VERTEX_SHADER = """
             attribute vec4 aPosition;
