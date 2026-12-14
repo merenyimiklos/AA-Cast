@@ -30,8 +30,17 @@ class ShellService : Binder() {
     private val input = InputInjector(displays)
     private val power = PhonePower()
 
+    // Set by ShellServer before the Binder is handed to the app; any other caller is refused.
+    @Volatile
+    var clientUid = NO_CLIENT
+
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         if (code !in ShellProtocol.CODES) return super.onTransact(code, data, reply, flags)
+        if (getCallingUid() != clientUid) {
+            SystemAccess.log("Refused call $code from uid ${getCallingUid()}")
+            reply?.writeException(SecurityException("Only AA Cast may call this server"))
+            return true
+        }
         data.enforceInterface(ShellProtocol.DESCRIPTOR)
         try {
             val writeResult = handle(code, data)
@@ -103,4 +112,8 @@ class ShellService : Binder() {
     }
 
     private fun result(write: Parcel.() -> Unit) = write
+
+    companion object {
+        const val NO_CLIENT = -1
+    }
 }

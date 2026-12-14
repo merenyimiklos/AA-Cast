@@ -37,20 +37,22 @@ object ShellServer {
         var servedPid = NO_PID
         while (true) {
             if (!apk.exists()) exitProcess(0)
-            val pid = runCatching { appPid() }.getOrNull() ?: NO_PID
+            val app = runCatching { appProcess() }.getOrNull()
+            val pid = app?.pid ?: NO_PID
             if (pid != servedPid) {
                 if (servedPid != NO_PID) service.releaseAll()
-                servedPid = if (pid != NO_PID && runCatching { deliver(service) }.isSuccess) pid else NO_PID
+                service.clientUid = app?.uid ?: ShellService.NO_CLIENT
+                servedPid = if (app != null && runCatching { deliver(service) }.isSuccess) pid else NO_PID
             }
             Thread.sleep(POLL_MS)
         }
     }
 
-    private fun appPid(): Int? {
+    private fun appProcess(): ActivityManager.RunningAppProcessInfo? {
         @Suppress("UNCHECKED_CAST")
         val processes = activityManager.javaClass.getMethod("getRunningAppProcesses").invoke(activityManager)
             as List<ActivityManager.RunningAppProcessInfo>?
-        return processes?.firstOrNull { it.processName == APP_PACKAGE }?.pid
+        return processes?.firstOrNull { it.processName == APP_PACKAGE }
     }
 
     private fun deliver(service: ShellService) {
