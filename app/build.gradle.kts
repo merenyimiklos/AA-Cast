@@ -17,10 +17,24 @@ android {
         versionName = "1.3"
     }
 
+    // Release signing comes from the environment (GitHub Actions secrets, or exported locally).
+    // Without it the release build falls back to the debug key, which is fine for testing but not for publishing.
+    val releaseKeystore = System.getenv("AACAST_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("AACAST_KEYSTORE_PASSWORD")
+                keyAlias = "aacast"
+                keyPassword = System.getenv("AACAST_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

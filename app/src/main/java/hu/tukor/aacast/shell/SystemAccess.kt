@@ -1,5 +1,6 @@
 package hu.tukor.aacast.shell
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
@@ -41,6 +42,8 @@ object SystemAccess {
             .apply { isAccessible = true }.newInstance(shellContext)
     }
 
+    // Runs in the shell server (app_process), where the app's hidden API restrictions do not apply.
+    @SuppressLint("BlockedPrivateApi")
     private fun installConfigurationController(activityThread: Class<*>, thread: Any) {
         val controllerClass = Class.forName("android.app.ConfigurationController")
         val internal = Class.forName("android.app.ActivityThreadInternal")

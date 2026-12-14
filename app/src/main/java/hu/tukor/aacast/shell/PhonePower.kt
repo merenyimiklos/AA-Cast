@@ -1,5 +1,6 @@
 package hu.tukor.aacast.shell
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.IBinder
 import android.os.SystemClock
@@ -65,6 +66,8 @@ class PhonePower {
         lines.firstOrNull { it.startsWith(key) }?.substringAfter(key)?.substringBefore(' ')?.trim()
     }.orEmpty()
 
+    // Runs in the shell server (app_process), where the app's hidden API restrictions do not apply.
+    @SuppressLint("BlockedPrivateApi")
     private fun loadPhysicalDisplayTokens(): () -> List<IBinder> {
         val loader = Class.forName("com.android.internal.os.ClassLoaderFactory").getDeclaredMethod(
             "createClassLoader", String::class.java, String::class.java, String::class.java,
